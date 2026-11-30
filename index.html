@@ -108,6 +108,12 @@ button,input,select{font:inherit}
 .reportFooter{position:sticky;bottom:-18px;background:var(--bg);padding:8px 0 12px;z-index:4;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .reportFooter button{width:auto;flex:1;margin:0;font-size:14px;padding:12px;min-width:120px}.reportFooter button:disabled{opacity:.45;cursor:default}
 #reportStatus,#dailySaveStatus{flex-basis:100%;font-size:12px;color:var(--muted);min-height:16px}
+.incomeRowTools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px}
+.incomeAdd,.incomeRemove{border:1px solid var(--line);border-radius:9px;background:#e5f3ef;color:#17645b;padding:8px 12px;font-weight:800;cursor:pointer}
+.incomeRemove{background:#fff0f1;color:#b82f43;padding:5px 10px;font-size:17px;line-height:1.2}
+.incomeAdd:disabled,.incomeRemove:disabled{opacity:.45;cursor:default}
+#reportIncomeTable .incomeDay{border:1px solid var(--line);border-radius:7px;background:#fff;padding:7px 3px;min-width:100px;color:var(--ink);font-size:13px}
+#reportIncomeTable .incomeAction{min-width:55px;text-align:center}
 .reportBalance{grid-column:1/-1;background:#e7f4ef}.reportBalance b{color:var(--teal)}
 @media(max-width:520px){#reportModal .sheet{height:100dvh;max-height:100dvh;border-radius:0;padding-top:calc(12px + env(safe-area-inset-top))}.reportBlock{padding:10px}.reportScroll{max-height:310px}.reportTable th,.reportTable td{padding:6px}.reportTable input{width:100px}}
 
@@ -271,7 +277,7 @@ button,input,select{font:inherit}
       <div class="stat"><small>Chi TB/ngày</small><b id="rAvg">0 ₫</b></div>
     </div>
     <div class="reportBlock"><div class="title">1. Bảng chi tiêu</div><p class="reportHint">Bấm vào tên Gia đình, Ba, Mẹ, Leon hoặc Niki để xem và sửa chi tiêu theo ngày. Chạm vào ô số tiền để sửa tổng tháng. Vuốt ngang để xem đủ cột.</p><div class="reportScroll" id="reportExpenseTable"></div></div>
-    <div class="reportBlock"><div class="title">2. Bảng thu nhập</div><p class="reportHint">Nhập hoặc sửa tiền thu theo từng ngày trong tháng.</p><div class="reportScroll" id="reportIncomeTable"></div></div>
+    <div class="reportBlock"><div class="title">2. Bảng thu nhập</div><p class="reportHint">Mặc định 5 dòng. Chọn ngày thu rồi nhập số tiền; các ngày đã có dữ liệu luôn được hiện. Bấm + để thêm, − để bớt dòng.</p><div class="reportScroll" id="reportIncomeTable"></div><div class="incomeRowTools"><button type="button" class="incomeAdd" id="incomeAddRow" onclick="addIncomeRow()">＋ Thêm dòng</button><span class="reportHint" id="incomeRowCount"></span></div></div>
     <div class="reportBlock"><div class="title">Theo danh mục đã lưu</div><div id="reportCats" style="margin-top:8px"></div></div>
     <p class="reportHint">Ô màu vàng là thay đổi chưa lưu. Khi sửa tổng, ứng dụng chỉ lưu khoản chênh lệch (điều chỉnh báo cáo), không xóa các giao dịch gốc. Cột Khác giữ các khoản thu cũ chưa phân loại.</p>
     <div class="reportFooter"><span id="reportStatus" role="status" aria-live="polite"></span><button class="secondary" id="reportDiscard" onclick="discardReport()">Bỏ thay đổi</button><button class="save" id="reportSave" onclick="saveReport()">LƯU THAY ĐỔI</button></div>
@@ -581,6 +587,7 @@ const reportExpenseCols=[['Nhà ở / Điện nước','Nhà ở'],['Tiền ăn'
 const reportIncomeCols=['Lương','Dự án','Tool','Khác'];
 const reportDraft=new Map();
 let reportBase={},reportMeta={},reportSaving=false,reportMonth='';
+let incomeSlots=[],incomeSlotMonth='';
 const reportNumber=n=>new Intl.NumberFormat('vi-VN').format(n);
 function reportDays(month){const [y,m]=month.split('-').map(Number);return new Date(y,m,0).getDate()}
 function expenseColumn(cat){if(['Nhà ở','Điện nước','Hóa đơn'].includes(cat))return 0;const i=reportExpenseCols.findIndex(c=>c[1]===cat);return i<0?6:i}
@@ -588,24 +595,72 @@ function reportKey(x){if(x.type==='Chi'){let i=reportMembers.indexOf(x.member);r
 function reportTotals(rows){const out={};rows.forEach(x=>{const k=reportKey(x);if(k)out[k]=(out[k]||0)+(Number(x.amount)||0)});return out}
 function reportRows(rows,month){return rows.filter(x=>typeof x.date==='string'&&x.date.slice(0,7)===month)}
 function reportValue(k){return reportDraft.has(k)?reportDraft.get(k):reportBase[k]||0}
-function reportCell(k,meta,label){reportMeta[k]=meta;const v=reportValue(k);return `<td><input data-cell="${k}" aria-label="${label}" inputmode="numeric" autocomplete="off" placeholder="0" value="${v?reportNumber(v):''}" ${!cloudLoaded?'disabled':''}></td>`}
-function buildReportTable(type){
- const exp=type==='e', cols=exp?reportExpenseCols.map(x=>x[0]):reportIncomeCols, count=exp?reportMembers.length:reportDays(reportMonth);
- let html='<table class="reportTable"><thead><tr><th scope="col">'+(exp?'Đối tượng':'Ngày thu')+'</th>'+cols.map(x=>'<th scope="col">'+x+'</th>').join('')+'<th scope="col">Tổng</th></tr></thead><tbody>';
- for(let r=0;r<count;r++){
-  const idx=exp?r:r+1, date=reportMonth+'-'+String(r+1).padStart(2,'0'), label=exp?reportMembers[r]:String(r+1).padStart(2,'0')+'/'+reportMonth.slice(5);
-  html+='<tr><th scope="row">'+(exp?'<button type="button" class="reportMemberLink" onclick="openMemberDaily('+r+')" aria-label="Xem chi tiêu theo ngày của '+label+'">'+label+' <span aria-hidden="true">›</span></button>':label)+'</th>';
-  for(let c=0;c<cols.length;c++){const k=type+idx+'_'+c;const meta=exp?{type:'Chi',category:reportExpenseCols[c][1],member:reportMembers[r],date:reportMonth+'-01',index:r*7+c}:{type:'Thu',category:cols[c],member:'Gia đình',date,index:100+r*4+c};html+=reportCell(k,meta,label+' – '+cols[c])}
-  html+='<td><b id="rt_'+type+idx+'"></b></td></tr>';
+function reportCell(k,meta,label){reportMeta[k]=meta;const v=reportValue(k);return `<td><input data-cell="${k}" aria-label="${label}" inputmode="numeric" autocomplete="off" placeholder="0" class="${reportDraft.has(k)?'changed':''}" value="${v?reportNumber(v):''}" ${!cloudLoaded||reportSaving?'disabled':''}></td>`}
+function incomeDayKeys(day){return reportIncomeCols.map((_,c)=>'i'+day+'_'+c)}
+function incomeDayHasValue(day){return incomeDayKeys(day).some(k=>reportValue(k)!==0)}
+function syncIncomeSlots(){
+ const days=Array.from({length:reportDays(reportMonth)},(_,i)=>i+1).filter(incomeDayHasValue);
+ if(incomeSlotMonth!==reportMonth){incomeSlotMonth=reportMonth;incomeSlots=days.slice();while(incomeSlots.length<5)incomeSlots.push(null);return}
+ // Add newly synced income dates, without hiding any populated date or overriding selected dates.
+ for(const day of days){if(incomeSlots.includes(day))continue;const blank=incomeSlots.indexOf(null);if(blank>=0)incomeSlots[blank]=day;else incomeSlots.push(day)}
+}
+function incomeCellMeta(day,c){return {type:'Thu',category:reportIncomeCols[c],member:'Gia đình',date:reportMonth+'-'+String(day).padStart(2,'0'),index:100+(day-1)*4+c}}
+function buildIncomeTable(){
+ syncIncomeSlots();const count=reportDays(reportMonth),cols=reportIncomeCols;
+ // Register even hidden zeroed dates, so removing a populated row can be saved safely.
+ for(let day=1;day<=count;day++)for(let c=0;c<cols.length;c++)reportMeta['i'+day+'_'+c]=incomeCellMeta(day,c);
+ let html='<table class="reportTable"><thead><tr><th scope="col">Ngày thu</th>'+cols.map(x=>'<th scope="col">'+x+'</th>').join('')+'<th scope="col">Tổng</th><th scope="col" class="incomeAction">Bớt</th></tr></thead><tbody>';
+ incomeSlots.forEach((day,r)=>{
+  const filled=day!==null&&incomeDayHasValue(day),blocked=!cloudLoaded||reportSaving;
+  html+='<tr><th scope="row"><select class="incomeDay" aria-label="Ngày thu dòng '+(r+1)+'" onchange="setIncomeDay('+r+',this.value)" '+(filled||blocked?'disabled':'')+'><option value="">Chọn ngày</option>';
+  for(let d=1;d<=count;d++){if(d!==day&&incomeSlots.includes(d))continue;html+='<option value="'+d+'" '+(d===day?'selected':'')+'>'+String(d).padStart(2,'0')+'/'+reportMonth.slice(5)+'</option>'}
+  html+='</select></th>';
+  for(let c=0;c<cols.length;c++)html+=day===null?'<td><input placeholder="0" disabled aria-label="Chọn ngày trước"></td>':reportCell('i'+day+'_'+c,incomeCellMeta(day,c),day+'/'+reportMonth.slice(5)+' – '+cols[c]);
+  html+='<td><b '+(day===null?'':'id="rt_i'+day+'"')+'>0</b></td><td class="incomeAction"><button type="button" class="incomeRemove" aria-label="Bớt dòng '+(r+1)+'" onclick="removeIncomeRow('+r+')" '+(blocked?'disabled':'')+'>−</button></td></tr>';
+ });
+ if(!incomeSlots.length)html+='<tr><td colspan="7">Bấm + Thêm dòng để nhập thu nhập.</td></tr>';
+ html+='</tbody><tfoot><tr><th>Tổng cộng</th>'+cols.map((_,c)=>'<th id="ct_i'+c+'"></th>').join('')+'<th id="gt_i"></th><th class="incomeAction"></th></tr></tfoot></table>';
+ document.getElementById('reportIncomeTable').innerHTML=html;
+}
+function refreshIncomeTable(){buildIncomeTable();updateReportTotals()}
+function addIncomeRow(){if(reportSaving||!cloudLoaded||incomeSlots.length>=reportDays(reportMonth))return;incomeSlots.push(null);refreshIncomeTable();const selects=document.querySelectorAll('#reportIncomeTable .incomeDay');if(selects.length)selects[selects.length-1].focus()}
+function setIncomeDay(row,value){
+ if(reportSaving||!cloudLoaded||row<0||row>=incomeSlots.length)return;
+ const old=incomeSlots[row],day=value===''?null:Number(value);
+ if(old!==null&&incomeDayHasValue(old)){refreshIncomeTable();return}
+ if(day!==null&&(!Number.isInteger(day)||day<1||day>reportDays(reportMonth)||incomeSlots.some((d,i)=>i!==row&&d===day))){refreshIncomeTable();return}
+ incomeSlots[row]=day;refreshIncomeTable();if(day!==null){const input=document.querySelector('#reportIncomeTable input[data-cell="i'+day+'_0"]');if(input)input.focus()}
+}
+function removeIncomeRow(row){
+ if(reportSaving||!cloudLoaded||row<0||row>=incomeSlots.length)return;const day=incomeSlots[row];
+ if(day!==null&&incomeDayHasValue(day)){
+  if(!confirm('Đưa toàn bộ thu nhập ngày '+String(day).padStart(2,'0')+'/'+reportMonth.slice(5)+' về 0? Thay đổi chỉ có hiệu lực khi bấm Lưu thay đổi; giao dịch gốc vẫn được giữ.'))return;
+  for(const k of incomeDayKeys(day)){if(reportBase[k])reportDraft.set(k,0);else reportDraft.delete(k)}
  }
- html+='</tbody><tfoot><tr><th>Tổng cộng</th>'+cols.map((_,c)=>'<th id="ct_'+type+c+'"></th>').join('')+'<th id="gt_'+type+'"></th></tr></tfoot></table>';
- document.getElementById(exp?'reportExpenseTable':'reportIncomeTable').innerHTML=html;
+ incomeSlots.splice(row,1);refreshIncomeTable();
+}
+function buildReportTable(type){
+ if(type==='i'){buildIncomeTable();return}
+ const cols=reportExpenseCols.map(x=>x[0]);
+ let html='<table class="reportTable"><thead><tr><th scope="col">Đối tượng</th>'+cols.map(x=>'<th scope="col">'+x+'</th>').join('')+'<th scope="col">Tổng</th></tr></thead><tbody>';
+ for(let r=0;r<reportMembers.length;r++){
+  const label=reportMembers[r];
+  html+='<tr><th scope="row"><button type="button" class="reportMemberLink" onclick="openMemberDaily('+r+')" aria-label="Xem chi tiêu theo ngày của '+label+'">'+label+' <span aria-hidden="true">›</span></button></th>';
+  for(let c=0;c<cols.length;c++){const k='e'+r+'_'+c;html+=reportCell(k,{type:'Chi',category:reportExpenseCols[c][1],member:reportMembers[r],date:reportMonth+'-01',index:r*7+c},label+' – '+cols[c])}
+  html+='<td><b id="rt_e'+r+'"></b></td></tr>';
+ }
+ html+='</tbody><tfoot><tr><th>Tổng cộng</th>'+cols.map((_,c)=>'<th id="ct_e'+c+'"></th>').join('')+'<th id="gt_e"></th></tr></tfoot></table>';
+ document.getElementById('reportExpenseTable').innerHTML=html;
 }
 function updateReportTotals(){
  let totals={};['e','i'].forEach(type=>{const exp=type==='e',count=exp?reportMembers.length:reportDays(reportMonth),cols=exp?reportExpenseCols.length:reportIncomeCols.length,cs=Array(cols).fill(0);let grand=0;
- for(let r=0;r<count;r++){const idx=exp?r:r+1;let sum=0;for(let c=0;c<cols;c++){const n=reportValue(type+idx+'_'+c);sum+=n;cs[c]+=n}document.getElementById('rt_'+type+idx).textContent=reportNumber(sum);grand+=sum}
+ for(let r=0;r<count;r++){const idx=exp?r:r+1;let sum=0;for(let c=0;c<cols;c++){const n=reportValue(type+idx+'_'+c);sum+=n;cs[c]+=n}const rowTotal=document.getElementById('rt_'+type+idx);if(rowTotal)rowTotal.textContent=reportNumber(sum);grand+=sum}
  cs.forEach((v,c)=>document.getElementById('ct_'+type+c).textContent=reportNumber(v));document.getElementById('gt_'+type).textContent=reportNumber(grand);totals[type]=grand;});
  rIncome.textContent=money(totals.i);rExpense.textContent=money(totals.e);rBalance.textContent=money(totals.i-totals.e);rBalance.style.color=totals.i-totals.e<0?'var(--red)':'var(--teal)';rAvg.textContent=money(Math.round(totals.e/reportDays(reportMonth)));
+ document.getElementById('incomeAddRow').disabled=reportSaving||!cloudLoaded||incomeSlots.length>=reportDays(reportMonth);
+ document.getElementById('incomeRowCount').textContent=incomeSlots.length+' dòng • '+incomeSlots.filter(d=>d!==null&&incomeDayHasValue(d)).length+' ngày có thu';
+ document.querySelectorAll('#reportIncomeTable .incomeDay').forEach((el,r)=>{el.disabled=reportSaving||!cloudLoaded||(incomeSlots[r]!==null&&incomeDayHasValue(incomeSlots[r]))});
+ document.querySelectorAll('#reportIncomeTable .incomeRemove').forEach(el=>el.disabled=reportSaving||!cloudLoaded);
  reportSave.disabled=!reportDraft.size||reportSaving||!cloudLoaded;reportDiscard.disabled=!reportDraft.size||reportSaving;
  reportStatus.textContent=reportSaving?'Đang lưu…':!cloudLoaded?'Đang tải dữ liệu Firebase…':reportDraft.size?reportDraft.size+' ô chưa lưu':'Dữ liệu đã đồng bộ';
 }
@@ -729,11 +784,11 @@ function renderReport(){
 }
 reportModal.addEventListener('input',e=>{const el=e.target,k=el.dataset.cell;if(!k||reportSaving)return;const raw=el.value.replace(/[^0-9]/g,'').slice(0,12);const n=Number(raw)||0;el.value=raw?reportNumber(n):'';if(n===(reportBase[k]||0))reportDraft.delete(k);else reportDraft.set(k,n);el.classList.toggle('changed',reportDraft.has(k));updateReportTotals()});
 reportModal.addEventListener('keydown',e=>{if(e.target.dataset.cell&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
-function discardReport(){if(reportSaving)return;reportDraft.clear();renderReport()}
+function discardReport(){if(reportSaving)return;reportDraft.clear();incomeSlotMonth='';renderReport()}
 function canLeaveReport(){return !reportSaving&&(!reportDraft.size||confirm('Bỏ các thay đổi chưa lưu?'))}
 function closeReport(){if(!canLeaveReport())return;if(memberDailyOpen()&&!closeMemberDaily())return;reportDraft.clear();closeModal('reportModal')}
 function stepReportMonth(step){if(!canLeaveReport())return;const i=ms.selectedIndex+step;if(i<0||i>=ms.options.length)return;reportDraft.clear();ms.selectedIndex=i;reportMonth=ms.value;render();renderReport()}
-function openReport(){reportMonth=ms.value;reportDraft.clear();reportModal.style.display='flex';renderReport()}
+function openReport(){reportMonth=ms.value;reportDraft.clear();incomeSlotMonth='';reportModal.style.display='flex';renderReport()}
 function reportAdjustmentId(month,meta){return 8000000000000+Number(month.replace('-',''))*1000+meta.index}
 async function saveReport(){
  if(!reportDraft.size||reportSaving||!cloudLoaded)return;
