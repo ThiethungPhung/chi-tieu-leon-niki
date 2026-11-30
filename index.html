@@ -107,7 +107,7 @@ button,input,select{font:inherit}
 .reportTable input:disabled{opacity:.65}
 .reportFooter{position:sticky;bottom:-18px;background:var(--bg);padding:8px 0 12px;z-index:4;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .reportFooter button{width:auto;flex:1;margin:0;font-size:14px;padding:12px;min-width:120px}.reportFooter button:disabled{opacity:.45;cursor:default}
-#reportStatus{flex-basis:100%;font-size:12px;color:var(--muted);min-height:16px}
+#reportStatus,#dailySaveStatus{flex-basis:100%;font-size:12px;color:var(--muted);min-height:16px}
 .reportBalance{grid-column:1/-1;background:#e7f4ef}.reportBalance b{color:var(--teal)}
 @media(max-width:520px){#reportModal .sheet{height:100dvh;max-height:100dvh;border-radius:0;padding-top:calc(12px + env(safe-area-inset-top))}.reportBlock{padding:10px}.reportScroll{max-height:310px}.reportTable th,.reportTable td{padding:6px}.reportTable input{width:100px}}
 
@@ -270,7 +270,7 @@ button,input,select{font:inherit}
       <div class="stat"><small>Số giao dịch đã lưu</small><b id="rCount">0</b></div>
       <div class="stat"><small>Chi TB/ngày</small><b id="rAvg">0 ₫</b></div>
     </div>
-    <div class="reportBlock"><div class="title">1. Bảng chi tiêu</div><p class="reportHint">Bấm vào tên Gia đình, Ba, Mẹ, Leon hoặc Niki để xem thống kê theo ngày. Chạm vào ô số tiền để sửa tổng tháng. Vuốt ngang để xem đủ cột.</p><div class="reportScroll" id="reportExpenseTable"></div></div>
+    <div class="reportBlock"><div class="title">1. Bảng chi tiêu</div><p class="reportHint">Bấm vào tên Gia đình, Ba, Mẹ, Leon hoặc Niki để xem và sửa chi tiêu theo ngày. Chạm vào ô số tiền để sửa tổng tháng. Vuốt ngang để xem đủ cột.</p><div class="reportScroll" id="reportExpenseTable"></div></div>
     <div class="reportBlock"><div class="title">2. Bảng thu nhập</div><p class="reportHint">Nhập hoặc sửa tiền thu theo từng ngày trong tháng.</p><div class="reportScroll" id="reportIncomeTable"></div></div>
     <div class="reportBlock"><div class="title">Theo danh mục đã lưu</div><div id="reportCats" style="margin-top:8px"></div></div>
     <p class="reportHint">Ô màu vàng là thay đổi chưa lưu. Khi sửa tổng, ứng dụng chỉ lưu khoản chênh lệch (điều chỉnh báo cáo), không xóa các giao dịch gốc. Cột Khác giữ các khoản thu cũ chưa phân loại.</p>
@@ -284,9 +284,11 @@ button,input,select{font:inherit}
     <div class="reportHead"><div class="title" id="dailyTitle">Chi tiêu theo ngày</div><button class="reportClose" onclick="closeMemberDaily()">‹ Báo cáo</button></div>
     <div class="dailyControls"><label>Đối tượng <select id="dailyMemberSelect" onchange="changeDailyMember(this.value)"><option value="0">Gia đình</option><option value="1">Ba</option><option value="2">Mẹ</option><option value="3">Leon</option><option value="4">Niki</option></select></label><label><input type="checkbox" id="dailyActiveOnly" onchange="renderMemberDaily()"> Chỉ ngày có chi</label></div>
     <div class="dailyStats"><div class="dailyStat"><small>Tổng chi theo ngày</small><b class="expense" id="dailyActual">0 ₫</b></div><div class="dailyStat"><small>Điều chỉnh tổng tháng</small><b id="dailyAdjustment">0 ₫</b></div><div class="dailyStat"><small>Tổng chi báo cáo</small><b class="expense" id="dailyTotal">0 ₫</b></div><div class="dailyStat"><small>Số ngày có giao dịch chi</small><b id="dailyCount">0</b></div></div>
-    <div class="reportBlock"><div class="title">Chi tiết từng ngày</div><p class="reportHint">Bấm ngày để xem từng giao dịch. Vuốt ngang để xem các nhóm chi.</p><div class="reportScroll" id="memberDailyTable"></div></div>
+    <div class="reportBlock"><div class="title">Chi tiết từng ngày</div><p class="reportHint">Chạm vào ô số tiền để thêm hoặc sửa chi theo đúng ngày. Nhập 0 để đưa tổng ô về 0. Bấm ngày để xem giao dịch gốc. Vuốt ngang để xem đủ cột.</p><div class="reportScroll" id="memberDailyTable"></div></div>
     <div class="reportBlock dailyDetails" id="dailyDetailBlock"><div class="title" id="dailyDetailTitle">Giao dịch trong ngày</div><div id="dailyDetailList"></div></div>
     <div class="reportBlock" id="dailyAdjustmentBlock"><div class="title">Điều chỉnh tổng tháng</div><p class="reportHint">Khoản chỉnh trực tiếp trong bảng tháng chưa có ngày chi thực tế, nên được tách riêng, không gán vào ngày 01. Tổng chi báo cáo vẫn bao gồm các khoản này.</p><div id="dailyAdjustmentList"></div></div>
+    <p class="reportHint">Ô màu vàng chưa lưu. Sửa tổng ngày sẽ lưu chênh lệch đúng ngày, không xóa giao dịch gốc.</p>
+    <div class="reportFooter"><span id="dailySaveStatus" role="status" aria-live="polite"></span><button class="secondary" id="dailyDiscard" onclick="discardDaily()">Bỏ thay đổi</button><button class="save" id="dailySave" onclick="saveDaily()">LƯU CHI THEO NGÀY</button></div>
   </div>
 </div>
 
@@ -438,8 +440,10 @@ function startCloudSync(){
     data = normalizeCloudObject(val);
     cloudLoaded=true;
     render();
-    if(reportModal.style.display==='flex' && !reportSaving && !reportDraft.size) renderReport();
-    else if(memberDailyOpen() && !reportSaving) renderMemberDaily();
+    if(reportModal.style.display==='flex' && !reportSaving && !reportDraft.size && !dailySaving && !dailyDraft.size){
+      if(memberDailyOpen())dailySnapshot=data.slice();
+      renderReport();
+    }
   });
 
   cloudRef('budgets').on('value', snap => {
@@ -535,7 +539,7 @@ async function saveTx(){
   }
 }
 function openActions(id){selectedId=id;actionModal.style.display='flex'}
-function editSelected(){const x=data.find(v=>v.id===selectedId);if(!x)return;closeModal('actionModal');if(x.reportCell){ms.value=x.date.slice(0,7);render();openReport();return}openTxModal(x.type,null,x.id)}
+function editSelected(){const x=data.find(v=>v.id===selectedId);if(!x)return;closeModal('actionModal');if(x.reportCell){ms.value=x.date.slice(0,7);render();openReport();if(isDailyAdjustment(x)){openMemberDaily(Math.max(0,reportMembers.indexOf(x.member)));selectMemberDay(Number(x.date.slice(8,10)))}return}openTxModal(x.type,null,x.id)}
 async function duplicateSelected(){
   const x=data.find(v=>v.id===selectedId);if(!x)return;
   if(x.reportCell){alert('Vui lòng sửa khoản điều chỉnh trong Báo cáo.');return}
@@ -606,58 +610,114 @@ function updateReportTotals(){
  reportStatus.textContent=reportSaving?'Đang lưu…':!cloudLoaded?'Đang tải dữ liệu Firebase…':reportDraft.size?reportDraft.size+' ô chưa lưu':'Dữ liệu đã đồng bộ';
 }
 
-let dailyMemberIndex=0,dailySelectedDay=null,dailyReturnFocus=null;
+let dailyMemberIndex=0,dailySelectedDay=null,dailyReturnFocus=null,dailySaving=false,dailySnapshot=[];
+const dailyDraft=new Map();
+function dailyKey(index,day,col){return 'd'+index+'_'+day+'_'+col}
+function isDailyAdjustment(x){return typeof x.reportCell==='string'&&/^\d{4}-\d{2}:d\d+_\d+_\d+$/.test(x.reportCell)}
+function dailyAdjustmentId(month,index,day,col){return 8100000000000+Number(month.replace('-',''))*10000+index*217+(day-1)*7+col}
+function dailyTotals(rows,month){const out={};reportRows(rows,month).forEach(x=>{if(x.type!=='Chi'||(x.reportCell&&!isDailyAdjustment(x)))return;const day=Number(x.date.slice(8,10));if(!Number.isInteger(day)||day<1||day>reportDays(month))return;const k=dailyKey(Math.max(0,reportMembers.indexOf(x.member)),day,expenseColumn(x.category));out[k]=(out[k]||0)+(Number(x.amount)||0)});return out}
+function updateDailyButtons(message){document.getElementById('dailySave').disabled=!dailyDraft.size||dailySaving||!cloudLoaded;document.getElementById('dailyDiscard').disabled=!dailyDraft.size||dailySaving;document.getElementById('dailySaveStatus').textContent=message||(dailySaving?'Đang lưu…':!cloudLoaded?'Đang tải dữ liệu Firebase…':dailyDraft.size?dailyDraft.size+' ô chưa lưu (tất cả đối tượng)':'Dữ liệu đã đồng bộ');}
+
 function memberDailyOpen(){return document.getElementById('memberDailyModal').style.display==='flex'}
 function openMemberDaily(index){
  if(!Number.isInteger(index)||index<0||index>=reportMembers.length)return;
- dailyReturnFocus=document.activeElement;dailyMemberIndex=index;dailySelectedDay=null;
+ if(reportSaving||dailySaving)return;
+ if(reportDraft.size){alert('Vui lòng lưu hoặc bỏ thay đổi tổng tháng trước khi chỉnh theo ngày.');return}
+ dailyDraft.clear();dailySnapshot=data.slice();dailyReturnFocus=document.activeElement;dailyMemberIndex=index;dailySelectedDay=null;
  document.getElementById('dailyMemberSelect').value=String(index);
  document.getElementById('dailyActiveOnly').checked=false;
  document.getElementById('memberDailyModal').style.display='flex';renderMemberDaily();
  document.getElementById('memberDailyModal').querySelector('.sheet').scrollTop=0;
  document.getElementById('dailyMemberSelect').focus();
 }
-function closeMemberDaily(){closeModal('memberDailyModal');if(dailyReturnFocus&&dailyReturnFocus.isConnected)dailyReturnFocus.focus();else{const el=document.querySelectorAll('.reportMemberLink')[dailyMemberIndex];if(el)el.focus()}dailyReturnFocus=null}
-function changeDailyMember(v){dailyMemberIndex=Number(v);dailySelectedDay=null;renderMemberDaily()}
+function closeMemberDaily(force=false){if(dailySaving)return false;if(!force&&dailyDraft.size&&!confirm('Bỏ thay đổi chi theo ngày chưa lưu?'))return false;dailyDraft.clear();closeModal('memberDailyModal');if(reportModal.style.display==='flex')renderReport();if(dailyReturnFocus&&dailyReturnFocus.isConnected)dailyReturnFocus.focus();else{const el=document.querySelectorAll('.reportMemberLink')[dailyMemberIndex];if(el)el.focus()}dailyReturnFocus=null;return true}
+function changeDailyMember(v){if(dailySaving){document.getElementById('dailyMemberSelect').value=String(dailyMemberIndex);return}dailyMemberIndex=Number(v);dailySelectedDay=null;renderMemberDaily()}
 function dailyEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function memberDailyData(rows,month,index){
  const count=reportDays(month),days=Array.from({length:count},()=>({cols:Array(7).fill(0),rows:[]})),adjustments=Array(7).fill(0),pending=Array(7).fill(0);
  reportRows(rows,month).filter(x=>x.type==='Chi'&&Math.max(0,reportMembers.indexOf(x.member))===index).forEach(x=>{
   const col=expenseColumn(x.category),n=Number(x.amount)||0,day=Number(x.date.slice(8,10));
-  if(x.reportCell||!Number.isInteger(day)||day<1||day>count)adjustments[col]+=n;
+  if((x.reportCell&&!isDailyAdjustment(x))||!Number.isInteger(day)||day<1||day>count)adjustments[col]+=n;
   else{days[day-1].cols[col]+=n;days[day-1].rows.push(x)}
  });
  for(let c=0;c<7;c++){const k='e'+index+'_'+c;if(reportDraft.has(k))pending[c]=reportDraft.get(k)-(reportBase[k]||0)}
+ days.forEach((d,i)=>{d.base=d.cols.slice();d.cols.forEach((v,c)=>{const edit=dailyDraft.get(dailyKey(index,i+1,c));if(edit)d.cols[c]=edit.target});d.active=d.rows.length>0||d.cols.some(v=>v!==0)});
  return {days,adjustments,pending};
 }
 const dailySum=arr=>arr.reduce((a,b)=>a+b,0);
 function renderMemberDaily(){
  if(!memberDailyOpen())return;
- const month=reportMonth,memberName=reportMembers[dailyMemberIndex],model=memberDailyData(data,month,dailyMemberIndex),{days,adjustments,pending}=model;
+ const month=reportMonth,memberName=reportMembers[dailyMemberIndex],model=memberDailyData(dailySnapshot,month,dailyMemberIndex),{days,adjustments,pending}=model;
  const cols=reportExpenseCols.map(c=>c[0]),totals=cols.map((_,c)=>days.reduce((s,d)=>s+d.cols[c],0));
- const actual=dailySum(totals),adj=dailySum(adjustments),draft=dailySum(pending),active=days.filter(d=>d.rows.length).length;
+ const actual=dailySum(totals),adj=dailySum(adjustments),draft=dailySum(pending),active=days.filter(d=>d.active).length;
  document.getElementById('dailyTitle').textContent=memberName+' • '+month.slice(5)+'/'+month.slice(0,4);
  document.getElementById('dailyActual').textContent=money(actual);document.getElementById('dailyAdjustment').textContent=money(adj+draft);
  document.getElementById('dailyTotal').textContent=money(actual+adj+draft);document.getElementById('dailyCount').textContent=active+' / '+days.length;
  const only=document.getElementById('dailyActiveOnly').checked;
- if(dailySelectedDay===null||!days[dailySelectedDay-1]||(only&&!days[dailySelectedDay-1].rows.length)){const first=days.findIndex(d=>d.rows.length);dailySelectedDay=first>=0?first+1:(only?null:1)}
+ if(dailySelectedDay===null||!days[dailySelectedDay-1]||(only&&!days[dailySelectedDay-1].active)){const first=days.findIndex(d=>d.active);dailySelectedDay=first>=0?first+1:(only?null:1)}
  let html='<table class="reportTable"><thead><tr><th scope="col">Ngày</th>'+cols.map(c=>'<th scope="col">'+c+'</th>').join('')+'<th scope="col">Tổng chi</th></tr></thead><tbody>';
- days.forEach((d,i)=>{if(only&&!d.rows.length)return;const day=i+1,selected=day===dailySelectedDay;html+='<tr><th scope="row"><button type="button" class="dailyDayLink'+(selected?' selected':'')+'" aria-pressed="'+selected+'" onclick="selectMemberDay('+day+')">'+String(day).padStart(2,'0')+'/'+month.slice(5)+' ›</button></th>'+d.cols.map(v=>'<td>'+(v?reportNumber(v):'—')+'</td>').join('')+'<td><b>'+reportNumber(dailySum(d.cols))+'</b></td></tr>'});
+ days.forEach((d,i)=>{if(only&&!d.active)return;const day=i+1,selected=day===dailySelectedDay;html+='<tr><th scope="row"><button type="button" class="dailyDayLink'+(selected?' selected':'')+'" aria-pressed="'+selected+'" onclick="selectMemberDay('+day+')">'+String(day).padStart(2,'0')+'/'+month.slice(5)+' ›</button></th>'+d.cols.map((v,c)=>{const k=dailyKey(dailyMemberIndex,day,c);return '<td><input data-daily-cell="'+k+'" aria-label="'+day+'/'+month.slice(5)+' – '+cols[c]+'" inputmode="numeric" autocomplete="off" placeholder="0" class="'+(dailyDraft.has(k)?'changed':'')+'" value="'+(v?reportNumber(v):'')+'" '+(!cloudLoaded||dailySaving?'disabled':'')+'></td>'}).join('')+'<td><b id="dailyRow'+day+'">'+reportNumber(dailySum(d.cols))+'</b></td></tr>'});
  if(only&&!active)html+='<tr><td colspan="9" style="text-align:center">Chưa có ngày phát sinh chi tiêu</td></tr>';
- html+='</tbody><tfoot><tr><th>Tổng theo ngày</th>'+totals.map(v=>'<th>'+reportNumber(v)+'</th>').join('')+'<th>'+reportNumber(actual)+'</th></tr></tfoot></table>';
+ html+='</tbody><tfoot><tr><th>Tổng theo ngày</th>'+totals.map((v,c)=>'<th id="dailyCol'+c+'">'+reportNumber(v)+'</th>').join('')+'<th id="dailyGrand">'+reportNumber(actual)+'</th></tr></tfoot></table>';
  document.getElementById('memberDailyTable').innerHTML=html;
  const items=cols.map((c,i)=>({c,saved:adjustments[i],draft:pending[i]})).filter(x=>x.saved||x.draft);
  document.getElementById('dailyAdjustmentList').innerHTML=items.length?items.map(x=>'<div class="catrow"><span>'+x.c+(x.draft?' <small>(chưa lưu: '+money(x.draft)+')</small>':'')+'</span><b>'+money(x.saved+x.draft)+'</b></div>').join(''):'<div class="dailyEmpty">Không có điều chỉnh.</div>';
- renderMemberDayDetail(model);
+ renderMemberDayDetail(model);updateDailyButtons();
 }
-function selectMemberDay(day){dailySelectedDay=day;const sc=document.getElementById('memberDailyTable'),top=sc.scrollTop,left=sc.scrollLeft;renderMemberDaily();sc.scrollTop=top;sc.scrollLeft=left;document.getElementById('dailyDetailBlock').scrollIntoView({block:'nearest',behavior:'smooth'})}
+function selectMemberDay(day){if(dailySaving)return;dailySelectedDay=day;const sc=document.getElementById('memberDailyTable'),top=sc.scrollTop,left=sc.scrollLeft;renderMemberDaily();sc.scrollTop=top;sc.scrollLeft=left;document.getElementById('dailyDetailBlock').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function renderMemberDayDetail(model){
  const title=document.getElementById('dailyDetailTitle'),list=document.getElementById('dailyDetailList'),d=model.days[dailySelectedDay-1];
  title.textContent=d?'Giao dịch ngày '+String(dailySelectedDay).padStart(2,'0')+'/'+reportMonth.slice(5)+'/'+reportMonth.slice(0,4)+' • '+money(dailySum(d.cols)):'Giao dịch trong ngày';
- if(!d||!d.rows.length){list.innerHTML='<div class="dailyEmpty">Không có giao dịch chi trong ngày.</div>';return}
- list.innerHTML=d.rows.slice().sort((a,b)=>Number(b.id)-Number(a.id)).map(x=>'<div class="tx"><div class="txicon">'+icon(x.category)+'</div><div class="txmain"><div class="txname">'+dailyEscape(x.note||x.category)+'</div><div class="txsub">'+dailyEscape(x.category)+' • '+dailyEscape(x.pay||'')+'</div></div><div class="amt expense">'+money(Number(x.amount)||0)+'</div></div>').join('');
+ if(!d){list.innerHTML='<div class="dailyEmpty">Không có giao dịch chi trong ngày.</div>';return}
+ list.innerHTML=d.rows.slice().sort((a,b)=>Number(b.id)-Number(a.id)).map(x=>'<div class="tx"><div class="txicon">'+icon(x.category)+'</div><div class="txmain"><div class="txname">'+dailyEscape(x.note||x.category)+'</div><div class="txsub">'+dailyEscape(x.category)+' • '+dailyEscape(x.pay||'')+'</div></div><div class="amt expense">'+money(Number(x.amount)||0)+'</div></div>').join('')||'<div class="dailyEmpty">Không có giao dịch đã lưu trong ngày.</div>';
+ const delta=dailySum(d.cols)-dailySum(d.base);if(delta||d.cols.some((v,c)=>v!==d.base[c]))list.innerHTML+='<div class="catrow"><span>Điều chỉnh ngày chưa lưu</span><b>'+money(delta)+'</b></div>';
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&memberDailyOpen()){e.preventDefault();closeMemberDaily()}});
+
+function updateDailyLive(){
+ const model=memberDailyData(dailySnapshot,reportMonth,dailyMemberIndex),{days,adjustments,pending}=model;
+ const totals=reportExpenseCols.map((_,c)=>days.reduce((sum,d)=>sum+d.cols[c],0)),actual=dailySum(totals);
+ days.forEach((d,i)=>{const el=document.getElementById('dailyRow'+(i+1));if(el)el.textContent=reportNumber(dailySum(d.cols))});
+ totals.forEach((v,c)=>document.getElementById('dailyCol'+c).textContent=reportNumber(v));
+ document.getElementById('dailyGrand').textContent=reportNumber(actual);
+ document.getElementById('dailyActual').textContent=money(actual);
+ document.getElementById('dailyTotal').textContent=money(actual+dailySum(adjustments)+dailySum(pending));
+ document.getElementById('dailyCount').textContent=days.filter(d=>d.active).length+' / '+days.length;
+ renderMemberDayDetail(model);updateDailyButtons();
+}
+document.getElementById('memberDailyModal').addEventListener('input',e=>{
+ const el=e.target,k=el.dataset.dailyCell;if(!k||dailySaving||!cloudLoaded)return;
+ const [index,day,col]=k.slice(1).split('_').map(Number),base=dailyTotals(dailySnapshot,reportMonth)[k]||0;
+ const raw=el.value.replace(/[^0-9]/g,'').slice(0,12),target=Number(raw)||0;el.value=raw?reportNumber(target):'';
+ if(target===base)dailyDraft.delete(k);else dailyDraft.set(k,{key:k,index,day,col,expected:base,target});
+ el.classList.toggle('changed',dailyDraft.has(k));updateDailyLive();
+});
+document.getElementById('memberDailyModal').addEventListener('keydown',e=>{if(e.target.dataset.dailyCell&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
+function discardDaily(){if(dailySaving)return;dailyDraft.clear();dailySnapshot=data.slice();renderReport()}
+function applyDailyChanges(current,month,changes){
+ const obj={...(current||{})},totals=dailyTotals(normalizeCloudObject(current),month);
+ for(const ch of changes){if((totals[ch.key]||0)!==ch.expected)return undefined}
+ for(const ch of changes){
+  const id=dailyAdjustmentId(month,ch.index,ch.day,ch.col),key=String(id),existing=obj[key],marker=month+':'+ch.key;
+  if(existing&&existing.reportCell!==marker)return undefined;
+  const delta=ch.target-ch.expected+(existing?Number(existing.amount)||0:0);
+  if(!delta){delete obj[key];continue}
+  const date=month+'-'+String(ch.day).padStart(2,'0');
+  obj[key]={id,type:'Chi',category:reportExpenseCols[ch.col][1],member:reportMembers[ch.index],date,pay:'Tiền mặt',note:'Điều chỉnh báo cáo ngày '+date,amount:delta,reportCell:marker};
+ }
+ return obj;
+}
+async function saveDaily(){
+ if(!dailyDraft.size||dailySaving||!cloudLoaded)return;
+ const month=reportMonth,changes=Array.from(dailyDraft.values());dailySaving=true;
+ const modal=document.getElementById('memberDailyModal');modal.querySelectorAll('input,select').forEach(el=>el.disabled=true);updateDailyButtons();
+ try{
+  const result=await cloudRef('transactions').transaction(current=>applyDailyChanges(current,month,changes),undefined,false);
+  if(!result.committed)throw new Error('Dữ liệu đã thay đổi trên thiết bị khác hoặc không thể lưu. Bỏ thay đổi để tải lại rồi nhập lại số tiền.');
+  data=normalizeCloudObject(result.snapshot.val());dailySnapshot=data.slice();dailyDraft.clear();dailySaving=false;render();renderReport();updateDailyButtons('✓ Đã lưu chi theo ngày và cập nhật tổng tháng');
+ }catch(err){dailySaving=false;renderMemberDaily();updateDailyButtons(err.message);alert(err.message)}
+ finally{modal.querySelectorAll('input,select').forEach(el=>el.disabled=!cloudLoaded)}
+}
 
 function renderReport(){
  const rows=reportRows(data,reportMonth);reportBase=reportTotals(rows);reportMeta={};
@@ -671,7 +731,7 @@ reportModal.addEventListener('input',e=>{const el=e.target,k=el.dataset.cell;if(
 reportModal.addEventListener('keydown',e=>{if(e.target.dataset.cell&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
 function discardReport(){if(reportSaving)return;reportDraft.clear();renderReport()}
 function canLeaveReport(){return !reportSaving&&(!reportDraft.size||confirm('Bỏ các thay đổi chưa lưu?'))}
-function closeReport(){if(!canLeaveReport())return;if(memberDailyOpen())closeMemberDaily();reportDraft.clear();closeModal('reportModal')}
+function closeReport(){if(!canLeaveReport())return;if(memberDailyOpen()&&!closeMemberDaily())return;reportDraft.clear();closeModal('reportModal')}
 function stepReportMonth(step){if(!canLeaveReport())return;const i=ms.selectedIndex+step;if(i<0||i>=ms.options.length)return;reportDraft.clear();ms.selectedIndex=i;reportMonth=ms.value;render();renderReport()}
 function openReport(){reportMonth=ms.value;reportDraft.clear();reportModal.style.display='flex';renderReport()}
 function reportAdjustmentId(month,meta){return 8000000000000+Number(month.replace('-',''))*1000+meta.index}
