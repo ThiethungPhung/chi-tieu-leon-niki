@@ -85,6 +85,31 @@ button,input,select{font:inherit}
   padding:7px 10px;font-weight:800;cursor:pointer
 }
 
+/* Editable monthly report */
+#reportModal{z-index:12}
+#reportModal .sheet{width:min(1080px,100%);max-height:96vh;background:var(--bg);padding:18px 16px calc(18px + env(safe-area-inset-bottom));}
+.reportHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.reportMonth{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--navy)}
+.reportMonth button,.reportClose{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--navy);font-weight:800}
+.reportHint{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0 0}
+.reportBlock{margin-top:14px;background:#fff;border-radius:16px;padding:12px;min-width:0}
+.reportScroll{overflow:auto;max-height:340px;margin-top:10px;border:1px solid var(--line);border-radius:10px;overscroll-behavior:contain}
+.reportTable{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.reportTable th,.reportTable td{padding:8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:right;min-width:110px;background:#fff}
+.reportTable thead th{position:sticky;top:0;z-index:2;background:#e9f1f5;color:var(--navy);font-size:12px;white-space:normal;text-align:center}
+.reportTable tr>:first-child{position:sticky;left:0;z-index:1;background:#f4f7fa;text-align:left;min-width:90px;font-weight:800}
+.reportTable thead tr>:first-child{z-index:3;background:#e9f1f5}
+.reportTable tfoot th{background:#e7f4ef;color:#155e50;position:sticky;bottom:0;z-index:2}
+.reportTable tfoot tr>:first-child{z-index:3;background:#e7f4ef}
+.reportTable input{width:108px;text-align:right;border:1px solid transparent;border-radius:7px;padding:8px 5px;outline:none;background:#f7fafc;color:var(--ink);font-size:14px}
+.reportTable input:focus{border-color:var(--teal);background:white;box-shadow:0 0 0 2px #2e7d7820}
+.reportTable input.changed{background:#fff3d8;border-color:#d8a84e}
+.reportTable input:disabled{opacity:.65}
+.reportFooter{position:sticky;bottom:-18px;background:var(--bg);padding:8px 0 12px;z-index:4;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.reportFooter button{width:auto;flex:1;margin:0;font-size:14px;padding:12px;min-width:120px}.reportFooter button:disabled{opacity:.45;cursor:default}
+#reportStatus{flex-basis:100%;font-size:12px;color:var(--muted);min-height:16px}
+.reportBalance{grid-column:1/-1;background:#e7f4ef}.reportBalance b{color:var(--teal)}
+@media(max-width:520px){#reportModal .sheet{height:100dvh;max-height:100dvh;border-radius:0;padding-top:calc(12px + env(safe-area-inset-top))}.reportBlock{padding:10px}.reportScroll{max-height:310px}.reportTable th,.reportTable td{padding:6px}.reportTable input{width:100px}}
 </style>
 </head>
 <body>
@@ -180,7 +205,7 @@ button,input,select{font:inherit}
       <div class="field"><label>Danh mục</label><select id="category"></select></div>
       <div class="field"><label>Ngày</label><input id="date" type="date"></div>
       <div class="field"><label>Thanh toán</label><select id="pay"><option>Tiền mặt</option><option>Chuyển khoản</option><option>Thẻ</option></select></div>
-      <div class="field"><label>Người chi</label><select id="member"><option>Gia đình</option><option>Leon</option><option>Niki</option></select></div>
+      <div class="field"><label>Người chi</label><select id="member"><option>Gia đình</option><option>Ba</option><option>Mẹ</option><option>Leon</option><option>Niki</option></select></div>
       <div class="field full"><label>Ghi chú</label><input id="note" placeholder="Ví dụ: Cơm trưa"></div>
     </div>
     <button class="save" id="saveBtn" onclick="saveTx()">LƯU GIAO DỊCH</button>
@@ -214,7 +239,7 @@ button,input,select{font:inherit}
     <div class="grid">
       <div class="field"><label>Loại</label><select id="filterType"><option value="">Tất cả</option><option>Chi</option><option>Thu</option></select></div>
       <div class="field"><label>Danh mục</label><select id="filterCategory"><option value="">Tất cả</option></select></div>
-      <div class="field"><label>Người chi</label><select id="filterMember"><option value="">Tất cả</option><option>Gia đình</option><option>Leon</option><option>Niki</option></select></div>
+      <div class="field"><label>Người chi</label><select id="filterMember"><option value="">Tất cả</option><option>Gia đình</option><option>Ba</option><option>Mẹ</option><option>Leon</option><option>Niki</option></select></div>
       <div class="field"><label>Thanh toán</label><select id="filterPay"><option value="">Tất cả</option><option>Tiền mặt</option><option>Chuyển khoản</option><option>Thẻ</option></select></div>
     </div>
     <button class="save" onclick="applyFilter()">ÁP DỤNG</button>
@@ -222,19 +247,23 @@ button,input,select{font:inherit}
   </div>
 </div>
 
-<div class="modal" id="reportModal" onclick="if(event.target===this)closeModal('reportModal')">
+<div class="modal" id="reportModal" onclick="if(event.target===this)closeReport()">
   <div class="sheet">
-    <div class="handle"></div><div class="title">Báo cáo tháng</div>
+    <div class="handle"></div>
+    <div class="reportHead"><div class="title">Báo cáo thu chi gia đình</div><button class="reportClose" onclick="closeReport()">✕ Đóng</button></div>
+    <div class="reportHead" style="margin-top:12px"><div class="reportMonth"><button aria-label="Tháng trước" onclick="stepReportMonth(-1)">‹</button><span id="reportMonthLabel"></span><button aria-label="Tháng sau" onclick="stepReportMonth(1)">›</button></div><span class="reportHint">Đơn vị: VNĐ</span></div>
     <div class="statgrid" style="margin-top:14px">
-      <div class="stat"><small>Tổng thu</small><b id="rIncome">0 ₫</b></div>
-      <div class="stat"><small>Tổng chi</small><b id="rExpense">0 ₫</b></div>
-      <div class="stat"><small>Số giao dịch</small><b id="rCount">0</b></div>
+      <div class="stat"><small>Tổng thu</small><b class="income" id="rIncome">0 ₫</b></div>
+      <div class="stat"><small>Tổng chi</small><b class="expense" id="rExpense">0 ₫</b></div>
+      <div class="stat reportBalance"><small>Số tiền còn lại</small><b id="rBalance">0 ₫</b></div>
+      <div class="stat"><small>Số giao dịch đã lưu</small><b id="rCount">0</b></div>
       <div class="stat"><small>Chi TB/ngày</small><b id="rAvg">0 ₫</b></div>
     </div>
-    <div class="card" style="margin-top:14px">
-      <div class="title">Theo danh mục</div>
-      <div id="reportCats" style="margin-top:8px"></div>
-    </div>
+    <div class="reportBlock"><div class="title">1. Bảng chi tiêu</div><p class="reportHint">Chạm vào ô để sửa tổng tiền theo người và nhóm chi. Vuốt ngang để xem đủ cột.</p><div class="reportScroll" id="reportExpenseTable"></div></div>
+    <div class="reportBlock"><div class="title">2. Bảng thu nhập</div><p class="reportHint">Nhập hoặc sửa tiền thu theo từng ngày trong tháng.</p><div class="reportScroll" id="reportIncomeTable"></div></div>
+    <div class="reportBlock"><div class="title">Theo danh mục đã lưu</div><div id="reportCats" style="margin-top:8px"></div></div>
+    <p class="reportHint">Ô màu vàng là thay đổi chưa lưu. Khi sửa tổng, ứng dụng chỉ lưu khoản chênh lệch (điều chỉnh báo cáo), không xóa các giao dịch gốc. Cột Khác giữ các khoản thu cũ chưa phân loại.</p>
+    <div class="reportFooter"><span id="reportStatus" role="status" aria-live="polite"></span><button class="secondary" id="reportDiscard" onclick="discardReport()">Bỏ thay đổi</button><button class="save" id="reportSave" onclick="saveReport()">LƯU THAY ĐỔI</button></div>
   </div>
 </div>
 
@@ -355,9 +384,9 @@ loginUsername.addEventListener('keydown',e=>{
 </script>
 
 <script>
-const categories=['Ăn uống','Đi lại','Con cái','Nhà ở','Điện nước','Mua sắm','Hóa đơn','Giải trí','Sức khỏe','Giáo dục','Du lịch','Khác'];
+const categories=['Lương','Dự án','Tool','Phát sinh','Ăn uống','Đi lại','Con cái','Nhà ở','Điện nước','Mua sắm','Hóa đơn','Giải trí','Sức khỏe','Giáo dục','Du lịch','Khác'];
 const money=n=>new Intl.NumberFormat('vi-VN').format(n||0)+' ₫';
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const sample=[
  {id:1,type:'Chi',amount:85000,category:'Ăn uống',note:'Cơm trưa gia đình',date:'2026-09-09',pay:'Tiền mặt',member:'Gia đình'},
  {id:2,type:'Chi',amount:180000,category:'Con cái',note:'Đồ dùng cho bé',date:'2026-09-08',pay:'Chuyển khoản',member:'Niki'},
@@ -383,17 +412,10 @@ function normalizeCloudObject(obj){
 function startCloudSync(){
   cloudRef('transactions').on('value', snap => {
     const val = snap.val();
-    if(val === null && !cloudLoaded){
-      // Lần đầu DB trống: nạp dữ liệu mẫu.
-      const initial = {};
-      sample.forEach(x => { initial[String(x.id)] = x; });
-      cloudRef('transactions').set(initial);
-      data = sample.slice();
-    }else{
-      data = normalizeCloudObject(val);
-    }
+    data = normalizeCloudObject(val);
     cloudLoaded=true;
     render();
+    if(reportModal.style.display==='flex' && !reportSaving && !reportDraft.size) renderReport();
   });
 
   cloudRef('budgets').on('value', snap => {
@@ -453,24 +475,25 @@ function render(){
     txList.insertAdjacentHTML('beforeend',`<div class="tx">
       <div class="txicon">${icon(x.category)}</div>
       <div class="txmain"><div class="txname">${x.note||x.category}</div><div class="txsub">${x.category} • ${d.toLocaleDateString('vi-VN')} • ${x.member} • ${x.pay}</div></div>
-      <div class="amt ${x.type==='Chi'?'expense':'income'}">${x.type==='Chi'?'-':'+'}${money(x.amount)}</div>
+      <div class="amt ${(x.type==='Chi'?-x.amount:x.amount)<0?'expense':'income'}">${(x.type==='Chi'?-x.amount:x.amount)<0?'-':'+'}${money(Math.abs(x.amount))}</div>
       <button class="more" onclick="openActions(${x.id})">⋯</button>
     </div>`);
   });
 }
-function setType(t){currentType=t;tabChi.classList.toggle('active',t==='Chi');tabThu.classList.toggle('active',t==='Thu')}
+function setType(t){currentType=t;tabChi.classList.toggle('active',t==='Chi');tabThu.classList.toggle('active',t==='Thu');const old=category.value;const opts=t==='Thu'?['Lương','Dự án','Tool','Khác']:categories.filter(c=>!['Lương','Dự án','Tool'].includes(c));category.replaceChildren(...opts.map(c=>new Option(c,c)));if(opts.includes(old))category.value=old;}
 function openTxModal(t='Chi',cat=null,id=null){
   editingId=id; setType(t); deleteBtn.classList.toggle('hidden',!id); saveBtn.textContent=id?'CẬP NHẬT GIAO DỊCH':'LƯU GIAO DỊCH';
   if(id){
     const x=data.find(v=>v.id===id); if(!x)return;
-    amount.value=new Intl.NumberFormat('vi-VN').format(x.amount);category.value=x.category;date.value=x.date;pay.value=x.pay;member.value=x.member;note.value=x.note||'';
+    amount.value=new Intl.NumberFormat('vi-VN').format(x.amount);if(!Array.from(category.options).some(o=>o.value===x.category))category.add(new Option(x.category,x.category));category.value=x.category;date.value=x.date;pay.value=x.pay;member.value=x.member;note.value=x.note||'';
   }else{
-    amount.value='';date.value=today();pay.value='Tiền mặt';member.value='Gia đình';note.value='';category.value=cat||'Ăn uống';
+    amount.value='';date.value=today();pay.value='Tiền mặt';member.value='Gia đình';note.value='';category.value=cat||(t==='Thu'?'Lương':'Ăn uống');
   }
   txModal.style.display='flex'; setTimeout(()=>amount.focus(),100);
 }
 async function saveTx(){
   const amt=parseInt((amount.value||'').replace(/\D/g,''),10); if(!amt){alert('Nhập số tiền');return}
+  if(!date.value){alert('Chọn ngày giao dịch');return}
   const obj={type:currentType,amount:amt,category:category.value,note:note.value,date:date.value,pay:pay.value,member:member.value};
   try{
     if(editingId){
@@ -488,9 +511,10 @@ async function saveTx(){
   }
 }
 function openActions(id){selectedId=id;actionModal.style.display='flex'}
-function editSelected(){const x=data.find(v=>v.id===selectedId);closeModal('actionModal');openTxModal(x.type,null,x.id)}
+function editSelected(){const x=data.find(v=>v.id===selectedId);if(!x)return;closeModal('actionModal');if(x.reportCell){ms.value=x.date.slice(0,7);render();openReport();return}openTxModal(x.type,null,x.id)}
 async function duplicateSelected(){
   const x=data.find(v=>v.id===selectedId);if(!x)return;
+  if(x.reportCell){alert('Vui lòng sửa khoản điều chỉnh trong Báo cáo.');return}
   const y={...x,id:Date.now(),date:today(),note:(x.note||x.category)+' (bản sao)'};
   try{
     await cloudRef('transactions/'+y.id).set(y);
@@ -524,13 +548,75 @@ async function saveBudget(){
 function openFilter(){filterType.value=filters.type;filterCategory.value=filters.category;filterMember.value=filters.member;filterPay.value=filters.pay;filterModal.style.display='flex'}
 function applyFilter(){filters={type:filterType.value,category:filterCategory.value,member:filterMember.value,pay:filterPay.value};closeModal('filterModal');render()}
 function clearFilter(){filters={type:'',category:'',member:'',pay:''};search.value='';closeModal('filterModal');render()}
-function openReport(){
-  const rows=data.filter(x=>x.date.startsWith(ms.value));const inc=rows.filter(x=>x.type==='Thu').reduce((s,x)=>s+x.amount,0),exp=rows.filter(x=>x.type==='Chi').reduce((s,x)=>s+x.amount,0);
-  rIncome.textContent=money(inc);rExpense.textContent=money(exp);rCount.textContent=rows.length;rAvg.textContent=money(Math.round(exp/Math.max(1,new Date(ms.value+'-01').getDate())));
-  const by={};rows.filter(x=>x.type==='Chi').forEach(x=>by[x.category]=(by[x.category]||0)+x.amount);
-  reportCats.innerHTML='';Object.entries(by).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>reportCats.insertAdjacentHTML('beforeend',`<div class="catrow"><span>${icon(k)} ${k}</span><b>${money(v)}</b></div>`));
-  if(!Object.keys(by).length)reportCats.innerHTML='<div style="color:#728197;padding:10px 0">Chưa có chi tiêu</div>';
-  reportModal.style.display='flex'
+const reportMembers=['Gia đình','Ba','Mẹ','Leon','Niki'];
+const reportExpenseCols=[['Nhà ở / Điện nước','Nhà ở'],['Tiền ăn','Ăn uống'],['Tiền học','Giáo dục'],['Sức khỏe','Sức khỏe'],['Đi lại','Đi lại'],['Mua sắm','Mua sắm'],['Phát sinh','Phát sinh']];
+const reportIncomeCols=['Lương','Dự án','Tool','Khác'];
+const reportDraft=new Map();
+let reportBase={},reportMeta={},reportSaving=false,reportMonth='';
+const reportNumber=n=>new Intl.NumberFormat('vi-VN').format(n);
+function reportDays(month){const [y,m]=month.split('-').map(Number);return new Date(y,m,0).getDate()}
+function expenseColumn(cat){if(['Nhà ở','Điện nước','Hóa đơn'].includes(cat))return 0;const i=reportExpenseCols.findIndex(c=>c[1]===cat);return i<0?6:i}
+function reportKey(x){if(x.type==='Chi'){let i=reportMembers.indexOf(x.member);return 'e'+(i<0?0:i)+'_'+expenseColumn(x.category)}if(x.type==='Thu'){let i=reportIncomeCols.indexOf(x.category);return 'i'+Number(x.date.slice(8,10))+'_'+(i<0?3:i)}return ''}
+function reportTotals(rows){const out={};rows.forEach(x=>{const k=reportKey(x);if(k)out[k]=(out[k]||0)+(Number(x.amount)||0)});return out}
+function reportRows(rows,month){return rows.filter(x=>typeof x.date==='string'&&x.date.slice(0,7)===month)}
+function reportValue(k){return reportDraft.has(k)?reportDraft.get(k):reportBase[k]||0}
+function reportCell(k,meta,label){reportMeta[k]=meta;const v=reportValue(k);return `<td><input data-cell="${k}" aria-label="${label}" inputmode="numeric" autocomplete="off" placeholder="0" value="${v?reportNumber(v):''}" ${!cloudLoaded?'disabled':''}></td>`}
+function buildReportTable(type){
+ const exp=type==='e', cols=exp?reportExpenseCols.map(x=>x[0]):reportIncomeCols, count=exp?reportMembers.length:reportDays(reportMonth);
+ let html='<table class="reportTable"><thead><tr><th scope="col">'+(exp?'Đối tượng':'Ngày thu')+'</th>'+cols.map(x=>'<th scope="col">'+x+'</th>').join('')+'<th scope="col">Tổng</th></tr></thead><tbody>';
+ for(let r=0;r<count;r++){
+  const idx=exp?r:r+1, date=reportMonth+'-'+String(r+1).padStart(2,'0'), label=exp?reportMembers[r]:String(r+1).padStart(2,'0')+'/'+reportMonth.slice(5);
+  html+='<tr><th scope="row">'+label+'</th>';
+  for(let c=0;c<cols.length;c++){const k=type+idx+'_'+c;const meta=exp?{type:'Chi',category:reportExpenseCols[c][1],member:reportMembers[r],date:reportMonth+'-01',index:r*7+c}:{type:'Thu',category:cols[c],member:'Gia đình',date,index:100+r*4+c};html+=reportCell(k,meta,label+' – '+cols[c])}
+  html+='<td><b id="rt_'+type+idx+'"></b></td></tr>';
+ }
+ html+='</tbody><tfoot><tr><th>Tổng cộng</th>'+cols.map((_,c)=>'<th id="ct_'+type+c+'"></th>').join('')+'<th id="gt_'+type+'"></th></tr></tfoot></table>';
+ document.getElementById(exp?'reportExpenseTable':'reportIncomeTable').innerHTML=html;
+}
+function updateReportTotals(){
+ let totals={};['e','i'].forEach(type=>{const exp=type==='e',count=exp?reportMembers.length:reportDays(reportMonth),cols=exp?reportExpenseCols.length:reportIncomeCols.length,cs=Array(cols).fill(0);let grand=0;
+ for(let r=0;r<count;r++){const idx=exp?r:r+1;let sum=0;for(let c=0;c<cols;c++){const n=reportValue(type+idx+'_'+c);sum+=n;cs[c]+=n}document.getElementById('rt_'+type+idx).textContent=reportNumber(sum);grand+=sum}
+ cs.forEach((v,c)=>document.getElementById('ct_'+type+c).textContent=reportNumber(v));document.getElementById('gt_'+type).textContent=reportNumber(grand);totals[type]=grand;});
+ rIncome.textContent=money(totals.i);rExpense.textContent=money(totals.e);rBalance.textContent=money(totals.i-totals.e);rBalance.style.color=totals.i-totals.e<0?'var(--red)':'var(--teal)';rAvg.textContent=money(Math.round(totals.e/reportDays(reportMonth)));
+ reportSave.disabled=!reportDraft.size||reportSaving||!cloudLoaded;reportDiscard.disabled=!reportDraft.size||reportSaving;
+ reportStatus.textContent=reportSaving?'Đang lưu…':!cloudLoaded?'Đang tải dữ liệu Firebase…':reportDraft.size?reportDraft.size+' ô chưa lưu':'Dữ liệu đã đồng bộ';
+}
+function renderReport(){
+ const rows=reportRows(data,reportMonth);reportBase=reportTotals(rows);reportMeta={};
+ reportMonthLabel.textContent=reportMonth.slice(5)+'/'+reportMonth.slice(0,4);rCount.textContent=rows.length;
+ buildReportTable('e');buildReportTable('i');
+ const by={};rows.filter(x=>x.type==='Chi').forEach(x=>by[x.category]=(by[x.category]||0)+Number(x.amount));reportCats.replaceChildren();
+ Object.entries(by).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{const row=document.createElement('div');row.className='catrow';const label=document.createElement('span');label.textContent=icon(k)+' '+k;const amount=document.createElement('b');amount.textContent=money(v);row.append(label,amount);reportCats.append(row)});
+ if(!Object.keys(by).length)reportCats.textContent='Chưa có chi tiêu';updateReportTotals();
+}
+reportModal.addEventListener('input',e=>{const el=e.target,k=el.dataset.cell;if(!k||reportSaving)return;const raw=el.value.replace(/[^0-9]/g,'').slice(0,12);const n=Number(raw)||0;el.value=raw?reportNumber(n):'';if(n===(reportBase[k]||0))reportDraft.delete(k);else reportDraft.set(k,n);el.classList.toggle('changed',reportDraft.has(k));updateReportTotals()});
+reportModal.addEventListener('keydown',e=>{if(e.target.dataset.cell&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
+function discardReport(){if(reportSaving)return;reportDraft.clear();renderReport()}
+function canLeaveReport(){return !reportSaving&&(!reportDraft.size||confirm('Bỏ các thay đổi chưa lưu?'))}
+function closeReport(){if(!canLeaveReport())return;reportDraft.clear();closeModal('reportModal')}
+function stepReportMonth(step){if(!canLeaveReport())return;const i=ms.selectedIndex+step;if(i<0||i>=ms.options.length)return;reportDraft.clear();ms.selectedIndex=i;reportMonth=ms.value;render();renderReport()}
+function openReport(){reportMonth=ms.value;reportDraft.clear();reportModal.style.display='flex';renderReport()}
+function reportAdjustmentId(month,meta){return 8000000000000+Number(month.replace('-',''))*1000+meta.index}
+async function saveReport(){
+ if(!reportDraft.size||reportSaving||!cloudLoaded)return;
+ const changes=Array.from(reportDraft,([key,target])=>({key,target,expected:reportBase[key]||0,meta:reportMeta[key]})), month=reportMonth;
+ reportSaving=true;reportModal.querySelectorAll('input[data-cell]').forEach(el=>el.disabled=true);updateReportTotals();
+ try{
+  let conflict=false;
+  const result=await cloudRef('transactions').transaction(current=>{
+   conflict=false;const obj={...(current||{})},rows=reportRows(normalizeCloudObject(current),month),totals=reportTotals(rows);
+   for(const ch of changes){if((totals[ch.key]||0)!==ch.expected){conflict=true;return undefined}}
+   for(const ch of changes){const id=reportAdjustmentId(month,ch.meta),key=String(id),existing=obj[key];
+    if(existing&&existing.reportCell!==month+':'+ch.key){conflict=true;return undefined}
+    const delta=ch.target-ch.expected+(existing?Number(existing.amount)||0:0);
+    if(delta===0){delete obj[key];continue}
+    const {type,category,member,date}=ch.meta;obj[key]={id,type,category,member,date,pay:'Tiền mặt',note:'Điều chỉnh báo cáo '+month,amount:delta,reportCell:month+':'+ch.key};
+   }
+   return obj;
+  },undefined,false);
+  if(!result.committed){throw new Error(conflict?'Dữ liệu đã thay đổi trên thiết bị khác. Bỏ thay đổi để tải lại, sau đó nhập lại số tiền.':'Không thể lưu thay đổi.');}
+  data=normalizeCloudObject(result.snapshot.val());reportDraft.clear();render();reportSaving=false;renderReport();reportStatus.textContent='✓ Đã lưu và đồng bộ báo cáo';
+ }catch(err){reportSaving=false;reportModal.querySelectorAll('input[data-cell]').forEach(el=>el.disabled=false);updateReportTotals();reportStatus.textContent=err.message;alert(err.message)}
 }
 function openSettings(){settingsModal.style.display='flex'}
 function exportData(){
