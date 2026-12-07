@@ -127,6 +127,8 @@ button,input,select{font:inherit}
 #memberDailyTable .reportTable td,#memberDailyTable .reportTable th{min-width:100px}.dailyDetails .txname{white-space:normal;overflow-wrap:anywhere}.dailyDetails .amt{white-space:nowrap;font-size:14px}.dailyDetails .txmain{min-width:0}.dailyDetails .txicon{flex-shrink:0;width:35px;height:35px;font-size:16px}
 @media(max-width:520px){#memberDailyModal .sheet{height:100dvh;max-height:100dvh;border-radius:0;padding-top:calc(12px + env(safe-area-inset-top))}.dailyStats{grid-template-columns:1fr 1fr}.dailyStat b{font-size:16px}}
 
+
+.creditColor{color:#a65d09!important}#creditTable select,#creditTable input[type=date]{border:1px solid var(--line);border-radius:7px;background:#fff;padding:7px 5px;min-width:110px;color:var(--ink);font-size:13px}#creditTable input[data-field=note]{width:165px;text-align:left}#creditTable select.changed,#creditTable input.changed{background:#fff3d8;border-color:#d8a84e}.creditJump{border:0;background:#fff3db;color:#a65d09;border-radius:7px;padding:7px;cursor:pointer;font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -159,10 +161,10 @@ button,input,select{font:inherit}
       <button class="logoutBtn" onclick="logoutUser()">Đăng xuất</button>
     </div>
     <div class="month"><span>Tháng đang xem</span><select id="monthSelect"></select></div>
-    <div class="label">Còn lại trong tháng</div><div class="balance" id="balance">0 ₫</div>
+    <div class="label">Tiền thực còn lại trong tháng</div><div class="balance" id="balance">0 ₫</div>
     <div class="summary">
       <div class="sum"><small>Thu nhập</small><b id="income">0 ₫</b></div>
-      <div class="sum"><small>Chi tiêu</small><b id="expense">0 ₫</b></div>
+      <div class="sum"><small>Tổng chi tiêu</small><b id="expense">0 ₫</b></div><div class="sum"><small>Chi trực tiếp</small><b id="homeDirect">0 ₫</b></div><div class="sum"><small>Nợ thẻ còn lại</small><b id="homeDebt">0 ₫</b></div>
     </div>
   </div>
 
@@ -221,7 +223,7 @@ button,input,select{font:inherit}
     <div class="grid">
       <div class="field"><label>Danh mục</label><select id="category"></select></div>
       <div class="field"><label>Ngày</label><input id="date" type="date"></div>
-      <div class="field"><label>Thanh toán</label><select id="pay"><option>Tiền mặt</option><option>Chuyển khoản</option><option>Thẻ</option></select></div>
+      <div class="field"><label>Thanh toán</label><select id="pay"><option>Tiền mặt</option><option>Chuyển khoản</option><option value="Thẻ">Thẻ (cũ)</option><option>Thẻ tín dụng</option><option>Trả nợ thẻ</option></select></div>
       <div class="field"><label>Người chi</label><select id="member"><option>Gia đình</option><option>Ba</option><option>Mẹ</option><option>Leon</option><option>Niki</option></select></div>
       <div class="field full"><label>Ghi chú</label><input id="note" placeholder="Ví dụ: Cơm trưa"></div>
     </div>
@@ -257,7 +259,7 @@ button,input,select{font:inherit}
       <div class="field"><label>Loại</label><select id="filterType"><option value="">Tất cả</option><option>Chi</option><option>Thu</option></select></div>
       <div class="field"><label>Danh mục</label><select id="filterCategory"><option value="">Tất cả</option></select></div>
       <div class="field"><label>Người chi</label><select id="filterMember"><option value="">Tất cả</option><option>Gia đình</option><option>Ba</option><option>Mẹ</option><option>Leon</option><option>Niki</option></select></div>
-      <div class="field"><label>Thanh toán</label><select id="filterPay"><option value="">Tất cả</option><option>Tiền mặt</option><option>Chuyển khoản</option><option>Thẻ</option></select></div>
+      <div class="field"><label>Thanh toán</label><select id="filterPay"><option value="">Tất cả</option><option>Tiền mặt</option><option>Chuyển khoản</option><option value="Thẻ">Thẻ (cũ)</option><option>Thẻ tín dụng</option><option>Trả nợ thẻ</option></select></div>
     </div>
     <button class="save" onclick="applyFilter()">ÁP DỤNG</button>
     <button class="secondary" onclick="clearFilter()">XÓA BỘ LỌC</button>
@@ -272,13 +274,13 @@ button,input,select{font:inherit}
     <div class="statgrid" style="margin-top:14px">
       <div class="stat"><small>Tổng thu</small><b class="income" id="rIncome">0 ₫</b></div>
       <div class="stat"><small>Tổng chi</small><b class="expense" id="rExpense">0 ₫</b></div>
-      <div class="stat reportBalance"><small>Số tiền còn lại</small><b id="rBalance">0 ₫</b></div>
-      <div class="stat"><small>Số giao dịch đã lưu</small><b id="rCount">0</b></div>
+      <div class="stat reportBalance"><small>Tiền thực còn lại trong tháng</small><b id="rBalance">0 ₫</b></div>
+      <div class="stat"><small>Chi trực tiếp</small><b id="rDirect">0 ₫</b></div><div class="stat"><small>Quẹt thẻ tín dụng</small><b class="creditColor" id="rSwipe">0 ₫</b></div><div class="stat"><small>Đã trả nợ thẻ</small><b id="rPaid">0 ₫</b></div><div class="stat"><small>Dư nợ đầu tháng</small><b id="rOpening">0 ₫</b></div><div class="stat"><small>Nợ thẻ còn lại</small><b class="creditColor" id="rDebt">0 ₫</b></div><div class="stat"><small>Còn lại nếu trả hết nợ</small><b id="rAfterDebt">0 ₫</b></div><div class="stat"><small>Số giao dịch đã lưu</small><b id="rCount">0</b></div>
       <div class="stat"><small>Chi TB/ngày</small><b id="rAvg">0 ₫</b></div>
     </div>
-    <div class="reportBlock"><div class="title">1. Bảng chi tiêu</div><p class="reportHint">Bấm vào tên Gia đình, Ba, Mẹ, Leon hoặc Niki để xem và sửa chi tiêu theo ngày. Chạm vào ô số tiền để sửa tổng tháng. Vuốt ngang để xem đủ cột.</p><div class="reportScroll" id="reportExpenseTable"></div></div>
+    <div class="reportBlock"><div class="title">1. Bảng chi tiêu</div><p class="reportHint">Bấm vào tên Gia đình, Ba, Mẹ, Leon hoặc Niki để xem và sửa chi tiêu theo ngày. Các ô danh mục là chi trực tiếp; cột quẹt thẻ được lấy từ bảng 3. Chạm vào ô số tiền để sửa tổng tháng. Vuốt ngang để xem đủ cột.</p><div class="reportScroll" id="reportExpenseTable"></div></div>
     <div class="reportBlock"><div class="title">2. Bảng thu nhập</div><p class="reportHint">Mặc định 5 dòng. Chọn ngày thu rồi nhập số tiền; các ngày đã có dữ liệu luôn được hiện. Bấm + để thêm, − để bớt dòng.</p><div class="reportScroll" id="reportIncomeTable"></div><div class="incomeRowTools"><button type="button" class="incomeAdd" id="incomeAddRow" onclick="addIncomeRow()">＋ Thêm dòng</button><span class="reportHint" id="incomeRowCount"></span></div></div>
-    <div class="reportBlock"><div class="title">Theo danh mục đã lưu</div><div id="reportCats" style="margin-top:8px"></div></div>
+    <div class="reportBlock" id="creditBlock"><div class="title">3. Thẻ tín dụng</div><p class="reportHint">Quẹt thẻ: chưa trừ tiền thực. Trả nợ: trừ tiền thực, không cộng lại vào chi tiêu. Nhập trực tiếp rồi bấm Lưu thay đổi. Dư nợ chuyển tự động qua tháng sau. Mỗi dòng chỉ nhập một khoản quẹt thẻ hoặc trả nợ. Dư nợ âm nghĩa là đã trả dư.</p><div class="reportScroll" id="creditTable"></div><div class="incomeRowTools"><button type="button" class="incomeAdd" id="creditAdd" onclick="addCreditRow()">＋ Thêm dòng</button><span class="reportHint" id="creditCount"></span></div><p class="reportHint">Giao dịch có phương thức Thẻ (cũ) vẫn được tính chi trực tiếp. Nếu là tín dụng, hãy sửa phương thức của giao dịch gốc.</p></div><div class="reportBlock"><div class="title">Theo danh mục đã lưu</div><div id="reportCats" style="margin-top:8px"></div></div>
     <p class="reportHint">Ô màu vàng là thay đổi chưa lưu. Khi sửa tổng, ứng dụng chỉ lưu khoản chênh lệch (điều chỉnh báo cáo), không xóa các giao dịch gốc. Cột Khác giữ các khoản thu cũ chưa phân loại.</p>
     <div class="reportFooter"><span id="reportStatus" role="status" aria-live="polite"></span><button class="secondary" id="reportDiscard" onclick="discardReport()">Bỏ thay đổi</button><button class="save" id="reportSave" onclick="saveReport()">LƯU THAY ĐỔI</button></div>
   </div>
@@ -290,7 +292,7 @@ button,input,select{font:inherit}
     <div class="reportHead"><div class="title" id="dailyTitle">Chi tiêu theo ngày</div><button class="reportClose" onclick="closeMemberDaily()">‹ Báo cáo</button></div>
     <div class="dailyControls"><label>Đối tượng <select id="dailyMemberSelect" onchange="changeDailyMember(this.value)"><option value="0">Gia đình</option><option value="1">Ba</option><option value="2">Mẹ</option><option value="3">Leon</option><option value="4">Niki</option></select></label><label><input type="checkbox" id="dailyActiveOnly" onchange="renderMemberDaily()"> Chỉ ngày có chi</label></div>
     <div class="dailyStats"><div class="dailyStat"><small>Tổng chi theo ngày</small><b class="expense" id="dailyActual">0 ₫</b></div><div class="dailyStat"><small>Điều chỉnh tổng tháng</small><b id="dailyAdjustment">0 ₫</b></div><div class="dailyStat"><small>Tổng chi báo cáo</small><b class="expense" id="dailyTotal">0 ₫</b></div><div class="dailyStat"><small>Số ngày có giao dịch chi</small><b id="dailyCount">0</b></div></div>
-    <div class="reportBlock"><div class="title">Chi tiết từng ngày</div><p class="reportHint">Chạm vào ô số tiền để thêm hoặc sửa chi theo đúng ngày. Nhập 0 để đưa tổng ô về 0. Bấm ngày để xem giao dịch gốc. Vuốt ngang để xem đủ cột.</p><div class="reportScroll" id="memberDailyTable"></div></div>
+    <div class="reportBlock"><div class="title">Chi tiết từng ngày</div><p class="reportHint">Chạm vào ô danh mục để sửa chi trực tiếp đúng ngày. Bấm cột quẹt thẻ để nhập hoặc sửa giao dịch thẻ trong bảng 3. Nhập 0 để đưa tổng ô về 0. Bấm ngày để xem giao dịch gốc. Vuốt ngang để xem đủ cột.</p><div class="reportScroll" id="memberDailyTable"></div></div>
     <div class="reportBlock dailyDetails" id="dailyDetailBlock"><div class="title" id="dailyDetailTitle">Giao dịch trong ngày</div><div id="dailyDetailList"></div></div>
     <div class="reportBlock" id="dailyAdjustmentBlock"><div class="title">Điều chỉnh tổng tháng</div><p class="reportHint">Khoản chỉnh trực tiếp trong bảng tháng chưa có ngày chi thực tế, nên được tách riêng, không gán vào ngày 01. Tổng chi báo cáo vẫn bao gồm các khoản này.</p><div id="dailyAdjustmentList"></div></div>
     <p class="reportHint">Ô màu vàng chưa lưu. Sửa tổng ngày sẽ lưu chênh lệch đúng ngày, không xóa giao dịch gốc.</p>
@@ -430,6 +432,15 @@ let budgets={};
 let currentType='Chi', editingId=null, selectedId=null;
 let filters={type:'',category:'',member:'',pay:''};
 let cloudLoaded=false;
+const CREDIT='Thẻ tín dụng', REPAY='Trả nợ thẻ';
+const isCredit=x=>x.type==='Chi'&&x.pay===CREDIT;
+const isRepay=x=>x.type==='Chi'&&x.pay===REPAY;
+const isDirect=x=>x.type==='Chi'&&!isCredit(x)&&!isRepay(x);
+const isCard=x=>isCredit(x)||isRepay(x);
+const isExpense=x=>x.type==='Chi'&&!isRepay(x);
+const sumTx=(rows,pred)=>rows.filter(pred).reduce((a,x)=>a+(Number(x.amount)||0),0);
+function creditSummary(rows,month){const m=reportRows(rows,month),past=rows.filter(x=>typeof x.date==='string'&&x.date.slice(0,7)<month);const opening=sumTx(past,isCredit)-sumTx(past,isRepay),swipe=sumTx(m,isCredit),paid=sumTx(m,isRepay),direct=sumTx(m,isDirect),income=sumTx(m,x=>x.type==='Thu');const debt=opening+swipe-paid,balance=income-direct-paid;return {opening,swipe,paid,direct,income,debt,balance,total:direct+swipe,afterDebt:balance-Math.max(0,debt)}}
+
 
 function cloudRef(path){
   return db.ref(CLOUD_ROOT + '/' + path);
@@ -446,9 +457,9 @@ function startCloudSync(){
     data = normalizeCloudObject(val);
     cloudLoaded=true;
     render();
-    if(reportModal.style.display==='flex' && !reportSaving && !reportDraft.size && !dailySaving && !dailyDraft.size){
+    if(reportModal.style.display==='flex' && !reportSaving && !hasReportChanges() && !dailySaving && !dailyDraft.size){
       if(memberDailyOpen())dailySnapshot=data.slice();
-      renderReport();
+      resetCredit();renderReport();
     }
   });
 
@@ -498,8 +509,8 @@ function render(){
   const m=ms.value;
   const all=data.filter(x=>x.date.startsWith(m));
   const inc=all.filter(x=>x.type==='Thu').reduce((s,x)=>s+x.amount,0);
-  const exp=all.filter(x=>x.type==='Chi').reduce((s,x)=>s+x.amount,0);
-  income.textContent=money(inc); expense.textContent=money(exp); balance.textContent=money(inc-exp);
+  const f=creditSummary(data,m),exp=f.total;
+  income.textContent=money(inc); expense.textContent=money(exp); balance.textContent=money(f.balance);document.getElementById('homeDirect').textContent=money(f.direct);document.getElementById('homeDebt').textContent=money(f.debt);
   const budget=budgets[m]||15000000, pct=budget?Math.min(100,exp/budget*100):0;
   budgetBar.style.width=pct+'%';budgetUsed.textContent='Đã dùng '+money(exp);budgetLeft.textContent='Còn '+money(Math.max(0,budget-exp));
   const rows=monthRows();txList.innerHTML='';
@@ -528,7 +539,8 @@ function openTxModal(t='Chi',cat=null,id=null){
 async function saveTx(){
   const amt=parseInt((amount.value||'').replace(/\D/g,''),10); if(!amt){alert('Nhập số tiền');return}
   if(!date.value){alert('Chọn ngày giao dịch');return}
-  const obj={type:currentType,amount:amt,category:category.value,note:note.value,date:date.value,pay:pay.value,member:member.value};
+  if(currentType==='Thu'&&(pay.value===CREDIT||pay.value===REPAY)){alert('Thu nhập không dùng phương thức thẻ tín dụng hoặc trả nợ thẻ.');return}
+  const obj={type:currentType,amount:amt,category:pay.value===REPAY?'Khác':category.value,note:note.value,date:date.value,pay:pay.value,member:member.value};
   try{
     if(editingId){
       obj.id=editingId;
@@ -591,7 +603,7 @@ let incomeSlots=[],incomeSlotMonth='';
 const reportNumber=n=>new Intl.NumberFormat('vi-VN').format(n);
 function reportDays(month){const [y,m]=month.split('-').map(Number);return new Date(y,m,0).getDate()}
 function expenseColumn(cat){if(['Nhà ở','Điện nước','Hóa đơn'].includes(cat))return 0;const i=reportExpenseCols.findIndex(c=>c[1]===cat);return i<0?6:i}
-function reportKey(x){if(x.type==='Chi'){let i=reportMembers.indexOf(x.member);return 'e'+(i<0?0:i)+'_'+expenseColumn(x.category)}if(x.type==='Thu'){let i=reportIncomeCols.indexOf(x.category);return 'i'+Number(x.date.slice(8,10))+'_'+(i<0?3:i)}return ''}
+function reportKey(x){if(isDirect(x)){let i=reportMembers.indexOf(x.member);return 'e'+(i<0?0:i)+'_'+expenseColumn(x.category)}if(x.type==='Thu'){let i=reportIncomeCols.indexOf(x.category);return 'i'+Number(x.date.slice(8,10))+'_'+(i<0?3:i)}return ''}
 function reportTotals(rows){const out={};rows.forEach(x=>{const k=reportKey(x);if(k)out[k]=(out[k]||0)+(Number(x.amount)||0)});return out}
 function reportRows(rows,month){return rows.filter(x=>typeof x.date==='string'&&x.date.slice(0,7)===month)}
 function reportValue(k){return reportDraft.has(k)?reportDraft.get(k):reportBase[k]||0}
@@ -642,27 +654,33 @@ function removeIncomeRow(row){
 function buildReportTable(type){
  if(type==='i'){buildIncomeTable();return}
  const cols=reportExpenseCols.map(x=>x[0]);
- let html='<table class="reportTable"><thead><tr><th scope="col">Đối tượng</th>'+cols.map(x=>'<th scope="col">'+x+'</th>').join('')+'<th scope="col">Tổng</th></tr></thead><tbody>';
+ let html='<table class="reportTable"><thead><tr><th scope="col">Đối tượng</th>'+cols.map(x=>'<th scope="col">'+x+'</th>').join('')+'<th scope="col">Chi trực tiếp</th><th scope="col">Quẹt thẻ</th><th scope="col">Tổng chi</th></tr></thead><tbody>';
  for(let r=0;r<reportMembers.length;r++){
   const label=reportMembers[r];
   html+='<tr><th scope="row"><button type="button" class="reportMemberLink" onclick="openMemberDaily('+r+')" aria-label="Xem chi tiêu theo ngày của '+label+'">'+label+' <span aria-hidden="true">›</span></button></th>';
   for(let c=0;c<cols.length;c++){const k='e'+r+'_'+c;html+=reportCell(k,{type:'Chi',category:reportExpenseCols[c][1],member:reportMembers[r],date:reportMonth+'-01',index:r*7+c},label+' – '+cols[c])}
-  html+='<td><b id="rt_e'+r+'"></b></td></tr>';
+  html+='<td><b id="rt_e'+r+'"></b></td><td><b class="creditColor" id="reCredit'+r+'"></b></td><td><b id="reTotal'+r+'"></b></td></tr>';
  }
- html+='</tbody><tfoot><tr><th>Tổng cộng</th>'+cols.map((_,c)=>'<th id="ct_e'+c+'"></th>').join('')+'<th id="gt_e"></th></tr></tfoot></table>';
+ html+='</tbody><tfoot><tr><th>Tổng cộng</th>'+cols.map((_,c)=>'<th id="ct_e'+c+'"></th>').join('')+'<th id="gt_e"></th><th id="reCreditTotal"></th><th id="reGrand"></th></tr></tfoot></table>';
  document.getElementById('reportExpenseTable').innerHTML=html;
 }
 function updateReportTotals(){
  let totals={};['e','i'].forEach(type=>{const exp=type==='e',count=exp?reportMembers.length:reportDays(reportMonth),cols=exp?reportExpenseCols.length:reportIncomeCols.length,cs=Array(cols).fill(0);let grand=0;
  for(let r=0;r<count;r++){const idx=exp?r:r+1;let sum=0;for(let c=0;c<cols;c++){const n=reportValue(type+idx+'_'+c);sum+=n;cs[c]+=n}const rowTotal=document.getElementById('rt_'+type+idx);if(rowTotal)rowTotal.textContent=reportNumber(sum);grand+=sum}
  cs.forEach((v,c)=>document.getElementById('ct_'+type+c).textContent=reportNumber(v));document.getElementById('gt_'+type).textContent=reportNumber(grand);totals[type]=grand;});
- rIncome.textContent=money(totals.i);rExpense.textContent=money(totals.e);rBalance.textContent=money(totals.i-totals.e);rBalance.style.color=totals.i-totals.e<0?'var(--red)':'var(--teal)';rAvg.textContent=money(Math.round(totals.e/reportDays(reportMonth)));
+ const projected=creditProjectedRows(),f=creditSummary(projected,reportMonth);const balance=totals.i-totals.e-f.paid,debt=f.debt;
+ reportMembers.forEach((member,r)=>{const swipe=sumTx(reportRows(projected,reportMonth),x=>isCredit(x)&&Math.max(0,reportMembers.indexOf(x.member))===r),direct=reportExpenseCols.reduce((a,_,c)=>a+reportValue('e'+r+'_'+c),0);document.getElementById('reCredit'+r).textContent=reportNumber(swipe);document.getElementById('reTotal'+r).textContent=reportNumber(direct+swipe)});
+ document.getElementById('reCreditTotal').textContent=reportNumber(f.swipe);document.getElementById('reGrand').textContent=reportNumber(totals.e+f.swipe);
+ rIncome.textContent=money(totals.i);rExpense.textContent=money(totals.e+f.swipe);rBalance.textContent=money(balance);rBalance.style.color=balance<0?'var(--red)':'var(--teal)';rAvg.textContent=money(Math.round((totals.e+f.swipe)/reportDays(reportMonth)));
+ for(const [id,v] of Object.entries({rDirect:totals.e,rSwipe:f.swipe,rPaid:f.paid,rOpening:f.opening,rDebt:debt,rAfterDebt:balance-Math.max(0,debt),creditSwipeTotal:f.swipe,creditPaidTotal:f.paid}))document.getElementById(id).textContent=money(v);
+ document.querySelectorAll('#creditTable input,#creditTable select,#creditTable button,#creditAdd').forEach(el=>el.disabled=reportSaving||!cloudLoaded);
+ document.getElementById('creditCount').textContent=creditSlots.length+' dòng';
  document.getElementById('incomeAddRow').disabled=reportSaving||!cloudLoaded||incomeSlots.length>=reportDays(reportMonth);
  document.getElementById('incomeRowCount').textContent=incomeSlots.length+' dòng • '+incomeSlots.filter(d=>d!==null&&incomeDayHasValue(d)).length+' ngày có thu';
  document.querySelectorAll('#reportIncomeTable .incomeDay').forEach((el,r)=>{el.disabled=reportSaving||!cloudLoaded||(incomeSlots[r]!==null&&incomeDayHasValue(incomeSlots[r]))});
  document.querySelectorAll('#reportIncomeTable .incomeRemove').forEach(el=>el.disabled=reportSaving||!cloudLoaded);
- reportSave.disabled=!reportDraft.size||reportSaving||!cloudLoaded;reportDiscard.disabled=!reportDraft.size||reportSaving;
- reportStatus.textContent=reportSaving?'Đang lưu…':!cloudLoaded?'Đang tải dữ liệu Firebase…':reportDraft.size?reportDraft.size+' ô chưa lưu':'Dữ liệu đã đồng bộ';
+ reportSave.disabled=!hasReportChanges()||reportSaving||!cloudLoaded;reportDiscard.disabled=!hasReportChanges()||reportSaving;
+ reportStatus.textContent=reportSaving?'Đang lưu…':!cloudLoaded?'Đang tải dữ liệu Firebase…':hasReportChanges()?(reportDraft.size+creditChanges().length)+' thay đổi chưa lưu':'Dữ liệu đã đồng bộ';
 }
 
 let dailyMemberIndex=0,dailySelectedDay=null,dailyReturnFocus=null,dailySaving=false,dailySnapshot=[];
@@ -670,14 +688,14 @@ const dailyDraft=new Map();
 function dailyKey(index,day,col){return 'd'+index+'_'+day+'_'+col}
 function isDailyAdjustment(x){return typeof x.reportCell==='string'&&/^\d{4}-\d{2}:d\d+_\d+_\d+$/.test(x.reportCell)}
 function dailyAdjustmentId(month,index,day,col){return 8100000000000+Number(month.replace('-',''))*10000+index*217+(day-1)*7+col}
-function dailyTotals(rows,month){const out={};reportRows(rows,month).forEach(x=>{if(x.type!=='Chi'||(x.reportCell&&!isDailyAdjustment(x)))return;const day=Number(x.date.slice(8,10));if(!Number.isInteger(day)||day<1||day>reportDays(month))return;const k=dailyKey(Math.max(0,reportMembers.indexOf(x.member)),day,expenseColumn(x.category));out[k]=(out[k]||0)+(Number(x.amount)||0)});return out}
+function dailyTotals(rows,month){const out={};reportRows(rows,month).forEach(x=>{if(!isDirect(x)||(x.reportCell&&!isDailyAdjustment(x)))return;const day=Number(x.date.slice(8,10));if(!Number.isInteger(day)||day<1||day>reportDays(month))return;const k=dailyKey(Math.max(0,reportMembers.indexOf(x.member)),day,expenseColumn(x.category));out[k]=(out[k]||0)+(Number(x.amount)||0)});return out}
 function updateDailyButtons(message){document.getElementById('dailySave').disabled=!dailyDraft.size||dailySaving||!cloudLoaded;document.getElementById('dailyDiscard').disabled=!dailyDraft.size||dailySaving;document.getElementById('dailySaveStatus').textContent=message||(dailySaving?'Đang lưu…':!cloudLoaded?'Đang tải dữ liệu Firebase…':dailyDraft.size?dailyDraft.size+' ô chưa lưu (tất cả đối tượng)':'Dữ liệu đã đồng bộ');}
 
 function memberDailyOpen(){return document.getElementById('memberDailyModal').style.display==='flex'}
 function openMemberDaily(index){
  if(!Number.isInteger(index)||index<0||index>=reportMembers.length)return;
  if(reportSaving||dailySaving)return;
- if(reportDraft.size){alert('Vui lòng lưu hoặc bỏ thay đổi tổng tháng trước khi chỉnh theo ngày.');return}
+ if(hasReportChanges()){alert('Vui lòng lưu hoặc bỏ thay đổi tổng tháng trước khi chỉnh theo ngày.');return}
  dailyDraft.clear();dailySnapshot=data.slice();dailyReturnFocus=document.activeElement;dailyMemberIndex=index;dailySelectedDay=null;
  document.getElementById('dailyMemberSelect').value=String(index);
  document.getElementById('dailyActiveOnly').checked=false;
@@ -689,9 +707,10 @@ function closeMemberDaily(force=false){if(dailySaving)return false;if(!force&&da
 function changeDailyMember(v){if(dailySaving){document.getElementById('dailyMemberSelect').value=String(dailyMemberIndex);return}dailyMemberIndex=Number(v);dailySelectedDay=null;renderMemberDaily()}
 function dailyEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function memberDailyData(rows,month,index){
- const count=reportDays(month),days=Array.from({length:count},()=>({cols:Array(7).fill(0),rows:[]})),adjustments=Array(7).fill(0),pending=Array(7).fill(0);
- reportRows(rows,month).filter(x=>x.type==='Chi'&&Math.max(0,reportMembers.indexOf(x.member))===index).forEach(x=>{
+ const count=reportDays(month),days=Array.from({length:count},()=>({cols:Array(7).fill(0),credit:0,rows:[]})),adjustments=Array(7).fill(0),pending=Array(7).fill(0);
+ reportRows(rows,month).filter(x=>isExpense(x)&&Math.max(0,reportMembers.indexOf(x.member))===index).forEach(x=>{
   const col=expenseColumn(x.category),n=Number(x.amount)||0,day=Number(x.date.slice(8,10));
+  if(isCredit(x)){if(day>=1&&day<=count){days[day-1].credit+=n;days[day-1].rows.push(x)}return}
   if((x.reportCell&&!isDailyAdjustment(x))||!Number.isInteger(day)||day<1||day>count)adjustments[col]+=n;
   else{days[day-1].cols[col]+=n;days[day-1].rows.push(x)}
  });
@@ -704,16 +723,16 @@ function renderMemberDaily(){
  if(!memberDailyOpen())return;
  const month=reportMonth,memberName=reportMembers[dailyMemberIndex],model=memberDailyData(dailySnapshot,month,dailyMemberIndex),{days,adjustments,pending}=model;
  const cols=reportExpenseCols.map(c=>c[0]),totals=cols.map((_,c)=>days.reduce((s,d)=>s+d.cols[c],0));
- const actual=dailySum(totals),adj=dailySum(adjustments),draft=dailySum(pending),active=days.filter(d=>d.active).length;
+ const creditTotal=days.reduce((s,d)=>s+d.credit,0),actual=dailySum(totals)+creditTotal,adj=dailySum(adjustments),draft=dailySum(pending),active=days.filter(d=>d.active).length;
  document.getElementById('dailyTitle').textContent=memberName+' • '+month.slice(5)+'/'+month.slice(0,4);
  document.getElementById('dailyActual').textContent=money(actual);document.getElementById('dailyAdjustment').textContent=money(adj+draft);
  document.getElementById('dailyTotal').textContent=money(actual+adj+draft);document.getElementById('dailyCount').textContent=active+' / '+days.length;
  const only=document.getElementById('dailyActiveOnly').checked;
  if(dailySelectedDay===null||!days[dailySelectedDay-1]||(only&&!days[dailySelectedDay-1].active)){const first=days.findIndex(d=>d.active);dailySelectedDay=first>=0?first+1:(only?null:1)}
- let html='<table class="reportTable"><thead><tr><th scope="col">Ngày</th>'+cols.map(c=>'<th scope="col">'+c+'</th>').join('')+'<th scope="col">Tổng chi</th></tr></thead><tbody>';
- days.forEach((d,i)=>{if(only&&!d.active)return;const day=i+1,selected=day===dailySelectedDay;html+='<tr><th scope="row"><button type="button" class="dailyDayLink'+(selected?' selected':'')+'" aria-pressed="'+selected+'" onclick="selectMemberDay('+day+')">'+String(day).padStart(2,'0')+'/'+month.slice(5)+' ›</button></th>'+d.cols.map((v,c)=>{const k=dailyKey(dailyMemberIndex,day,c);return '<td><input data-daily-cell="'+k+'" aria-label="'+day+'/'+month.slice(5)+' – '+cols[c]+'" inputmode="numeric" autocomplete="off" placeholder="0" class="'+(dailyDraft.has(k)?'changed':'')+'" value="'+(v?reportNumber(v):'')+'" '+(!cloudLoaded||dailySaving?'disabled':'')+'></td>'}).join('')+'<td><b id="dailyRow'+day+'">'+reportNumber(dailySum(d.cols))+'</b></td></tr>'});
- if(only&&!active)html+='<tr><td colspan="9" style="text-align:center">Chưa có ngày phát sinh chi tiêu</td></tr>';
- html+='</tbody><tfoot><tr><th>Tổng theo ngày</th>'+totals.map((v,c)=>'<th id="dailyCol'+c+'">'+reportNumber(v)+'</th>').join('')+'<th id="dailyGrand">'+reportNumber(actual)+'</th></tr></tfoot></table>';
+ let html='<table class="reportTable"><thead><tr><th scope="col">Ngày</th>'+cols.map(c=>'<th scope="col">'+c+'</th>').join('')+'<th scope="col">Quẹt thẻ</th><th scope="col">Tổng chi</th></tr></thead><tbody>';
+ days.forEach((d,i)=>{if(only&&!d.active)return;const day=i+1,selected=day===dailySelectedDay;html+='<tr><th scope="row"><button type="button" class="dailyDayLink'+(selected?' selected':'')+'" aria-pressed="'+selected+'" onclick="selectMemberDay('+day+')">'+String(day).padStart(2,'0')+'/'+month.slice(5)+' ›</button></th>'+d.cols.map((v,c)=>{const k=dailyKey(dailyMemberIndex,day,c);return '<td><input data-daily-cell="'+k+'" aria-label="'+day+'/'+month.slice(5)+' – '+cols[c]+'" inputmode="numeric" autocomplete="off" placeholder="0" class="'+(dailyDraft.has(k)?'changed':'')+'" value="'+(v?reportNumber(v):'')+'" '+(!cloudLoaded||dailySaving?'disabled':'')+'></td>'}).join('')+'<td><button class="creditJump" onclick="jumpCreditDay('+day+')">'+reportNumber(d.credit)+' ›</button></td><td><b id="dailyRow'+day+'">'+reportNumber(dailySum(d.cols)+d.credit)+'</b></td></tr>'});
+ if(only&&!active)html+='<tr><td colspan="10" style="text-align:center">Chưa có ngày phát sinh chi tiêu</td></tr>';
+ html+='</tbody><tfoot><tr><th>Tổng theo ngày</th>'+totals.map((v,c)=>'<th id="dailyCol'+c+'">'+reportNumber(v)+'</th>').join('')+'<th>'+reportNumber(creditTotal)+'</th><th id="dailyGrand">'+reportNumber(actual)+'</th></tr></tfoot></table>';
  document.getElementById('memberDailyTable').innerHTML=html;
  const items=cols.map((c,i)=>({c,saved:adjustments[i],draft:pending[i]})).filter(x=>x.saved||x.draft);
  document.getElementById('dailyAdjustmentList').innerHTML=items.length?items.map(x=>'<div class="catrow"><span>'+x.c+(x.draft?' <small>(chưa lưu: '+money(x.draft)+')</small>':'')+'</span><b>'+money(x.saved+x.draft)+'</b></div>').join(''):'<div class="dailyEmpty">Không có điều chỉnh.</div>';
@@ -722,7 +741,7 @@ function renderMemberDaily(){
 function selectMemberDay(day){if(dailySaving)return;dailySelectedDay=day;const sc=document.getElementById('memberDailyTable'),top=sc.scrollTop,left=sc.scrollLeft;renderMemberDaily();sc.scrollTop=top;sc.scrollLeft=left;document.getElementById('dailyDetailBlock').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function renderMemberDayDetail(model){
  const title=document.getElementById('dailyDetailTitle'),list=document.getElementById('dailyDetailList'),d=model.days[dailySelectedDay-1];
- title.textContent=d?'Giao dịch ngày '+String(dailySelectedDay).padStart(2,'0')+'/'+reportMonth.slice(5)+'/'+reportMonth.slice(0,4)+' • '+money(dailySum(d.cols)):'Giao dịch trong ngày';
+ title.textContent=d?'Giao dịch ngày '+String(dailySelectedDay).padStart(2,'0')+'/'+reportMonth.slice(5)+'/'+reportMonth.slice(0,4)+' • '+money(dailySum(d.cols)+d.credit):'Giao dịch trong ngày';
  if(!d){list.innerHTML='<div class="dailyEmpty">Không có giao dịch chi trong ngày.</div>';return}
  list.innerHTML=d.rows.slice().sort((a,b)=>Number(b.id)-Number(a.id)).map(x=>'<div class="tx"><div class="txicon">'+icon(x.category)+'</div><div class="txmain"><div class="txname">'+dailyEscape(x.note||x.category)+'</div><div class="txsub">'+dailyEscape(x.category)+' • '+dailyEscape(x.pay||'')+'</div></div><div class="amt expense">'+money(Number(x.amount)||0)+'</div></div>').join('')||'<div class="dailyEmpty">Không có giao dịch đã lưu trong ngày.</div>';
  const delta=dailySum(d.cols)-dailySum(d.base);if(delta||d.cols.some((v,c)=>v!==d.base[c]))list.innerHTML+='<div class="catrow"><span>Điều chỉnh ngày chưa lưu</span><b>'+money(delta)+'</b></div>';
@@ -731,8 +750,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&memberDailyOpen()){
 
 function updateDailyLive(){
  const model=memberDailyData(dailySnapshot,reportMonth,dailyMemberIndex),{days,adjustments,pending}=model;
- const totals=reportExpenseCols.map((_,c)=>days.reduce((sum,d)=>sum+d.cols[c],0)),actual=dailySum(totals);
- days.forEach((d,i)=>{const el=document.getElementById('dailyRow'+(i+1));if(el)el.textContent=reportNumber(dailySum(d.cols))});
+ const totals=reportExpenseCols.map((_,c)=>days.reduce((sum,d)=>sum+d.cols[c],0)),actual=dailySum(totals)+days.reduce((s,d)=>s+d.credit,0);
+ days.forEach((d,i)=>{const el=document.getElementById('dailyRow'+(i+1));if(el)el.textContent=reportNumber(dailySum(d.cols)+d.credit)});
  totals.forEach((v,c)=>document.getElementById('dailyCol'+c).textContent=reportNumber(v));
  document.getElementById('dailyGrand').textContent=reportNumber(actual);
  document.getElementById('dailyActual').textContent=money(actual);
@@ -774,24 +793,49 @@ async function saveDaily(){
  finally{modal.querySelectorAll('input,select').forEach(el=>el.disabled=!cloudLoaded)}
 }
 
+
+let creditSlots=[],creditMonth='',creditBase=new Map(),creditSeq=0;
+function resetCredit(){creditSlots=[];creditMonth='';creditBase=new Map()}
+function newCreditRow(day='',person='Gia đình'){return {id:null,slot:++creditSeq,type:'Chi',date:day,pay:CREDIT,member:person,category:'Mua sắm',note:'',amount:0}}
+function creditShape(x){return {id:x.id,type:x.type,date:x.date,pay:x.pay,member:x.member,category:x.category,note:x.note||'',amount:Number(x.amount)||0}}
+function sameCard(a,b){return JSON.stringify(a?creditShape(a):null)===JSON.stringify(b?creditShape(b):null)}
+function syncCreditSlots(){if(creditMonth===reportMonth)return;creditMonth=reportMonth;creditSlots=reportRows(data,reportMonth).filter(isCard).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(x=>({...creditShape(x),slot:++creditSeq}));creditBase=new Map(creditSlots.map(x=>[String(x.id),creditShape(x)]));while(creditSlots.length<5)creditSlots.push(newCreditRow())}
+function creditChanges(){const out=[],seen=new Set();for(const row of creditSlots){const id=row.id===null?null:String(row.id);if(id!==null)seen.add(id);const base=id===null?null:creditBase.get(id);const target=row.amount>0?creditShape(row):null;if(!sameCard(base,target))out.push({id,base:base||null,target});}for(const [id,base] of creditBase)if(!seen.has(id))out.push({id,base,target:null});return out}
+function hasReportChanges(){return reportDraft.size>0||creditChanges().length>0}
+function creditProjectedRows(){const changes=creditChanges(),removed=new Set(changes.filter(x=>x.id!==null).map(x=>x.id));return data.filter(x=>!removed.has(String(x.id))).concat(changes.filter(x=>x.target).map(x=>x.target))}
+function validCredit(x){return isCard(x)&&typeof x.date==='string'&&x.date.slice(0,7)===reportMonth&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&Number(x.date.slice(8))>=1&&Number(x.date.slice(8))<=reportDays(reportMonth)&&reportMembers.includes(x.member)&&Number.isSafeInteger(x.amount)&&x.amount>0}
+function cardId(obj){let id=Date.now()*1000;while(Object.prototype.hasOwnProperty.call(obj,String(id)))id++;return id}
+function applyCreditChanges(obj,changes){for(const ch of changes){if(ch.id!==null&&!sameCard(obj[ch.id],ch.base))return false}for(const ch of changes){if(!ch.target){delete obj[ch.id];continue}const id=ch.id===null?cardId(obj):Number(ch.id);obj[String(id)]={...ch.target,id,category:ch.target.pay===REPAY?'Khác':ch.target.category};}return true}
+function cardSelect(row,field,values){return '<select data-slot="'+row.slot+'" data-field="'+field+'" aria-label="'+field+'">'+values.map(v=>'<option value="'+dailyEscape(v)+'" '+(row[field]===v?'selected':'')+'>'+dailyEscape(v)+'</option>').join('')+'</select>'}
+function buildCreditTable(){syncCreditSlots();const min=reportMonth+'-01',max=reportMonth+'-'+reportDays(reportMonth),cats=categories.filter(c=>!['Lương','Dự án','Tool'].includes(c));let html='<table class="reportTable"><thead><tr><th>Ngày</th><th>Người chi</th><th>Danh mục</th><th>Nội dung</th><th>Quẹt thẻ</th><th>Trả nợ</th><th>Bớt</th></tr></thead><tbody>';
+ for(const row of creditSlots){const attr=' data-slot="'+row.slot+'" ',changed=!sameCard(row.id===null?null:creditBase.get(String(row.id)),row.amount?row:null);html+='<tr><td><input type="date" '+attr+' data-field="date" min="'+min+'" max="'+max+'" value="'+dailyEscape(row.date)+'"></td><td>'+cardSelect(row,'member',reportMembers)+'</td><td>'+cardSelect(row,'category',cats.includes(row.category)?cats:[...cats,row.category])+'</td><td><input '+attr+' data-field="note" placeholder="Ghi chú" value="'+dailyEscape(row.note)+'"></td>'+[CREDIT,REPAY].map(pay=>'<td><input '+attr+' data-field="amount" data-pay="'+pay+'" class="'+(changed?'changed':'')+'" inputmode="numeric" placeholder="0" aria-label="'+pay+'" value="'+(row.pay===pay&&row.amount?reportNumber(row.amount):'')+'"></td>').join('')+'<td><button class="incomeRemove" onclick="removeCreditRow('+row.slot+')">−</button></td></tr>'}
+ html+='</tbody><tfoot><tr><th colspan="4">Tổng tháng</th><th id="creditSwipeTotal"></th><th id="creditPaidTotal"></th><th></th></tr></tfoot></table>';document.getElementById('creditTable').innerHTML=html;
+}
+function addCreditRow(day='',person='Gia đình'){if(reportSaving||!cloudLoaded)return;creditSlots.push(newCreditRow(day,person));buildCreditTable();updateReportTotals()}
+function removeCreditRow(slot){if(reportSaving||!cloudLoaded)return;const row=creditSlots.find(x=>x.slot===slot);if(!row)return;if(row.amount&&!confirm('Xóa khoản thẻ này khi bấm Lưu thay đổi?'))return;creditSlots=creditSlots.filter(x=>x.slot!==slot);buildCreditTable();updateReportTotals()}
+function jumpCreditDay(day){const person=reportMembers[dailyMemberIndex],date=reportMonth+'-'+String(day).padStart(2,'0');if(!closeMemberDaily())return;let row=creditSlots.find(x=>x.date===date&&x.member===person&&x.pay===CREDIT);if(!row){addCreditRow(date,person);row=creditSlots[creditSlots.length-1]}document.getElementById('creditBlock').scrollIntoView({block:'start'});if(row){const el=document.querySelector('#creditTable input[data-slot="'+row.slot+'"][data-pay="'+CREDIT+'"]');if(el)el.focus()}}
+function handleCreditEdit(e){const el=e.target,field=el.dataset.field;if(!el.dataset.slot||!field||reportSaving||!cloudLoaded)return;const row=creditSlots.find(x=>x.slot===Number(el.dataset.slot));if(!row)return;if(field==='amount'){const n=Number(el.value.replace(/\D/g,'').slice(0,12))||0;if(el.dataset.pay!==row.pay){if(!n)return;if(row.amount&&!confirm('Chuyển khoản này sang '+el.dataset.pay+'?')){el.value='';return}row.pay=el.dataset.pay;row.amount=n;buildCreditTable();updateReportTotals();const next=document.querySelector('#creditTable input[data-slot="'+row.slot+'"][data-pay="'+row.pay+'"]');if(next){next.focus();next.setSelectionRange(next.value.length,next.value.length)}return}row.amount=n;el.value=n?reportNumber(n):''}else if(field==='date'){row.date=el.value}else if(field==='pay'){row.pay=el.value;buildCreditTable();updateReportTotals();return}else row[field]=el.value;el.classList.add('changed');updateReportTotals()}
+document.getElementById('creditTable').addEventListener('input',e=>{if(e.target.matches('input:not([type=date])'))handleCreditEdit(e)});document.getElementById('creditTable').addEventListener('change',e=>{if(e.target.matches('select,input[type=date]'))handleCreditEdit(e)});
+
 function renderReport(){
  const rows=reportRows(data,reportMonth);reportBase=reportTotals(rows);reportMeta={};
  reportMonthLabel.textContent=reportMonth.slice(5)+'/'+reportMonth.slice(0,4);rCount.textContent=rows.length;
- buildReportTable('e');buildReportTable('i');
- const by={};rows.filter(x=>x.type==='Chi').forEach(x=>by[x.category]=(by[x.category]||0)+Number(x.amount));reportCats.replaceChildren();
+ buildReportTable('e');buildReportTable('i');buildCreditTable();
+ const by={};rows.filter(isExpense).forEach(x=>by[x.category]=(by[x.category]||0)+Number(x.amount));reportCats.replaceChildren();
  Object.entries(by).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{const row=document.createElement('div');row.className='catrow';const label=document.createElement('span');label.textContent=icon(k)+' '+k;const amount=document.createElement('b');amount.textContent=money(v);row.append(label,amount);reportCats.append(row)});
  if(!Object.keys(by).length)reportCats.textContent='Chưa có chi tiêu';updateReportTotals();renderMemberDaily();
 }
 reportModal.addEventListener('input',e=>{const el=e.target,k=el.dataset.cell;if(!k||reportSaving)return;const raw=el.value.replace(/[^0-9]/g,'').slice(0,12);const n=Number(raw)||0;el.value=raw?reportNumber(n):'';if(n===(reportBase[k]||0))reportDraft.delete(k);else reportDraft.set(k,n);el.classList.toggle('changed',reportDraft.has(k));updateReportTotals()});
 reportModal.addEventListener('keydown',e=>{if(e.target.dataset.cell&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
-function discardReport(){if(reportSaving)return;reportDraft.clear();incomeSlotMonth='';renderReport()}
-function canLeaveReport(){return !reportSaving&&(!reportDraft.size||confirm('Bỏ các thay đổi chưa lưu?'))}
-function closeReport(){if(!canLeaveReport())return;if(memberDailyOpen()&&!closeMemberDaily())return;reportDraft.clear();closeModal('reportModal')}
-function stepReportMonth(step){if(!canLeaveReport())return;const i=ms.selectedIndex+step;if(i<0||i>=ms.options.length)return;reportDraft.clear();ms.selectedIndex=i;reportMonth=ms.value;render();renderReport()}
-function openReport(){reportMonth=ms.value;reportDraft.clear();incomeSlotMonth='';reportModal.style.display='flex';renderReport()}
+function discardReport(){if(reportSaving)return;reportDraft.clear();resetCredit();incomeSlotMonth='';renderReport()}
+function canLeaveReport(){return !reportSaving&&(!hasReportChanges()||confirm('Bỏ các thay đổi chưa lưu?'))}
+function closeReport(){if(!canLeaveReport())return;if(memberDailyOpen()&&!closeMemberDaily())return;reportDraft.clear();resetCredit();closeModal('reportModal')}
+function stepReportMonth(step){if(!canLeaveReport())return;const i=ms.selectedIndex+step;if(i<0||i>=ms.options.length)return;reportDraft.clear();resetCredit();ms.selectedIndex=i;reportMonth=ms.value;render();renderReport()}
+function openReport(){reportMonth=ms.value;reportDraft.clear();resetCredit();incomeSlotMonth='';reportModal.style.display='flex';renderReport()}
 function reportAdjustmentId(month,meta){return 8000000000000+Number(month.replace('-',''))*1000+meta.index}
 async function saveReport(){
- if(!reportDraft.size||reportSaving||!cloudLoaded)return;
+ if(!hasReportChanges()||reportSaving||!cloudLoaded)return;
+ const cardChanges=creditChanges();if(cardChanges.some(c=>c.target&&!validCredit(c.target))){alert('Vui lòng nhập ngày, người chi và số tiền hợp lệ cho dòng thẻ.');return}
  const changes=Array.from(reportDraft,([key,target])=>({key,target,expected:reportBase[key]||0,meta:reportMeta[key]})), month=reportMonth;
  reportSaving=true;reportModal.querySelectorAll('input[data-cell]').forEach(el=>el.disabled=true);updateReportTotals();
  try{
@@ -799,6 +843,7 @@ async function saveReport(){
   const result=await cloudRef('transactions').transaction(current=>{
    conflict=false;const obj={...(current||{})},rows=reportRows(normalizeCloudObject(current),month),totals=reportTotals(rows);
    for(const ch of changes){if((totals[ch.key]||0)!==ch.expected){conflict=true;return undefined}}
+   if(!applyCreditChanges(obj,cardChanges)){conflict=true;return undefined}
    for(const ch of changes){const id=reportAdjustmentId(month,ch.meta),key=String(id),existing=obj[key];
     if(existing&&existing.reportCell!==month+':'+ch.key){conflict=true;return undefined}
     const delta=ch.target-ch.expected+(existing?Number(existing.amount)||0:0);
@@ -808,7 +853,7 @@ async function saveReport(){
    return obj;
   },undefined,false);
   if(!result.committed){throw new Error(conflict?'Dữ liệu đã thay đổi trên thiết bị khác. Bỏ thay đổi để tải lại, sau đó nhập lại số tiền.':'Không thể lưu thay đổi.');}
-  data=normalizeCloudObject(result.snapshot.val());reportDraft.clear();render();reportSaving=false;renderReport();reportStatus.textContent='✓ Đã lưu và đồng bộ báo cáo';
+  data=normalizeCloudObject(result.snapshot.val());reportDraft.clear();resetCredit();render();reportSaving=false;renderReport();reportStatus.textContent='✓ Đã lưu và đồng bộ báo cáo';
  }catch(err){reportSaving=false;reportModal.querySelectorAll('input[data-cell]').forEach(el=>el.disabled=false);updateReportTotals();reportStatus.textContent=err.message;alert(err.message)}
 }
 function openSettings(){settingsModal.style.display='flex'}
